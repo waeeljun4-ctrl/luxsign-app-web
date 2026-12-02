@@ -200,6 +200,34 @@ class ProductController extends Controller
         return back()->with('success', 'تم تحديث المنتج ✅');
     }
 
+    public function reorderGallery(Request $request, Product $product)
+    {
+        $images = $request->validate(['images' => 'required|array', 'images.*' => 'string'])['images'];
+        $current = $product->images ?? [];
+        abort_unless(count($images) === count($current) && ! array_diff($images, $current), 422);
+
+        $product->update(['images' => array_values($images)]);
+
+        return back();
+    }
+
+    /** Swaps gallery photo $index with the cover, so it's shown first everywhere. */
+    public function makeCover(Product $product, int $index)
+    {
+        $images = $product->images ?? [];
+        abort_unless(isset($images[$index]), 404);
+
+        $newCover = $images[$index];
+        if ($product->image) {
+            $images[$index] = $product->image;
+        } else {
+            unset($images[$index]);
+        }
+        $product->update(['image' => $newCover, 'images' => array_values($images)]);
+
+        return back()->with('success', 'صارت صورة الغلاف ✅');
+    }
+
     public function destroyGalleryImage(Product $product, int $index)
     {
         $images = $product->images ?? [];

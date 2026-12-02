@@ -93,6 +93,54 @@ export default function ProductEdit({ product, categories, specFields, specTempl
     const imgRef = useRef(null);
     const vidRef = useRef(null);
     const galleryRef = useRef(null);
+    const [gallery, setGallery] = useState(product?.images ?? []);
+    const [dragIndex, setDragIndex] = useState(null);
+    const galleryOrderRef = useRef(gallery);
+    galleryOrderRef.current = gallery;
+
+    useEffect(() => { setGallery(product?.images ?? []); }, [product?.images]);
+
+    // Pointer events (not HTML5 drag-and-drop) so dragging also works on phones.
+    useEffect(() => {
+        if (dragIndex === null) return;
+        let current = dragIndex;
+        let order = [...galleryOrderRef.current];
+        let moved = false;
+
+        function onMove(e) {
+            const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-gallery-index]');
+            if (!over) return;
+            const to = Number(over.dataset.galleryIndex);
+            if (to === current) return;
+            order = [...order];
+            order.splice(to, 0, order.splice(current, 1)[0]);
+            current = to;
+            moved = true;
+            setGallery(order);
+            setDragIndex(to);
+        }
+
+        function onUp() {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            setDragIndex(null);
+            if (moved) {
+                router.post(route('admin.products.reorderGallery', product.id), { images: order },
+                    { preserveScroll: true, preserveState: true });
+            }
+        }
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        return () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+        };
+    }, [dragIndex === null]);
+
+    function makeCover(index) {
+        router.post(route('admin.products.makeCover', [product.id, index]), {}, { preserveScroll: true });
+    }
     const [imgPreview, setImgPreview]     = useState(null);
     const [vidPreview, setVidPreview]     = useState(null);
     const [vidFileName, setVidFileName]   = useState(null);
@@ -365,15 +413,26 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                             {/* معرض الصور (اختياري) */}
                             <div className="bg-white rounded-2xl border border-cream-3 p-4">
                                 <p className="font-black text-ink text-sm mb-1">🖼️ معرض الصور (اختياري)</p>
-                                <p className="text-xs text-muted mb-3">صور إضافية تظهر بمعرض تفاصيل المنتج، فوق صورة الغلاف — حتى {MAX_GALLERY} صور.</p>
+                                <p className="text-xs text-muted mb-1">صور إضافية تظهر بمعرض تفاصيل المنتج، فوق صورة الغلاف — حتى {MAX_GALLERY} صور.</p>
+                                {gallery.length > 0 && (
+                                    <p className="text-xs text-gold font-bold mb-3">✋ امسك الصورة واسحبها لتغيّر ترتيبها · ⭐ بتخليها صورة الغلاف (أول صورة بتطلع للزبون)</p>
+                                )}
 
                                 <div className="flex flex-wrap gap-2 mb-2">
-                                    {(product?.images ?? []).map((path, i) => (
-                                        <div key={path} className="relative w-20 h-20">
-                                            <img src={`/storage/${path}`} className="w-20 h-20 object-cover rounded-xl border border-cream-3" />
+                                    {gallery.map((path, i) => (
+                                        <div key={path} data-gallery-index={i}
+                                            onPointerDown={e => { if (e.target.closest('button')) return; e.preventDefault(); setDragIndex(i); }}
+                                            style={{ touchAction: 'none' }}
+                                            className={`relative w-20 h-20 select-none transition-transform ${dragIndex === i ? 'cursor-grabbing scale-110 z-10 opacity-80' : 'cursor-grab'}`}>
+                                            <img src={`/storage/${path}`} draggable={false}
+                                                className={`w-20 h-20 object-cover rounded-xl border pointer-events-none ${dragIndex === i ? 'border-gold border-2 shadow-lg' : 'border-cream-3'}`} />
                                             <button type="button" onClick={() => deleteGalleryImage(i)} disabled={deletingGalleryIdx === i}
                                                 className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none disabled:opacity-50">
                                                 {deletingGalleryIdx === i ? '⏳' : '✕'}
+                                            </button>
+                                            <button type="button" onClick={() => makeCover(i)} title="اجعلها صورة الغلاف"
+                                                className="absolute bottom-1 left-1 bg-white/90 hover:bg-white rounded-full w-6 h-6 text-xs flex items-center justify-center shadow">
+                                                ⭐
                                             </button>
                                         </div>
                                     ))}
@@ -384,7 +443,7 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                                                 className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none">✕</button>
                                         </div>
                                     ))}
-                                    {((product?.images?.length ?? 0) + newGalleryFiles.length) < MAX_GALLERY && (
+                                    {(gallery.length + newGalleryFiles.length) < MAX_GALLERY && (
                                         <label onClick={() => galleryRef.current.click()}
                                             className="w-20 h-20 flex flex-col items-center justify-center gap-0.5 border-2 border-dashed border-cream-3 rounded-xl cursor-pointer text-muted hover:border-gold hover:text-gold transition-colors">
                                             <span className="text-xl leading-none">📷</span>
