@@ -548,12 +548,18 @@ function ProductPageContent({ product, related }) {
                                                 ))}
                                             </select>
                                         ) : field.field_type === 'boolean' ? (
-                                            <label className="flex items-center gap-2 cursor-pointer">
-                                                <input type="checkbox" checked={specValues[field.id] === 'نعم'}
-                                                    onChange={e => setSpecValues(v => ({ ...v, [field.id]: e.target.checked ? 'نعم' : '' }))}
-                                                    className="accent-gold" />
-                                                <span className="text-sm text-muted">{t('yes')}</span>
-                                            </label>
+                                            <div className="flex gap-2">
+                                                {[['نعم', t('yes')], ['لا', t('no')]].map(([value, label]) => {
+                                                    const selected = specValues[field.id] === value;
+                                                    return (
+                                                        <button key={value} type="button" aria-pressed={selected}
+                                                            onClick={() => setSpecValues(v => ({ ...v, [field.id]: selected ? '' : value }))}
+                                                            className={`min-w-[88px] px-5 py-2 rounded-lg border-2 text-sm font-bold transition-colors ${selected ? 'bg-gold border-gold text-white' : 'bg-white dark:bg-ink border-cream-3 dark:border-white/10 text-ink dark:text-cream hover:border-gold'}`}>
+                                                            {label}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
                                         ) : (
                                             <input type={field.field_type === 'number' ? 'number' : 'text'}
                                                 value={specValues[field.id] ?? ''}
