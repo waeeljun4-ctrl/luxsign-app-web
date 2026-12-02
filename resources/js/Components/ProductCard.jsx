@@ -43,7 +43,8 @@ export default function ProductCard({ product }) {
     const lowStock = product.track_stock && !soldOut && product.stock_quantity <= 10;
 
     function handleMouseEnter() {
-        setFocused(true);
+        // Touch devices fire an emulated mouseenter on tap; ignore it there.
+        if (window.matchMedia('(hover: hover)').matches) setFocused(true);
         if (!product.video) return;
         setHovering(true);
         videoRef.current?.play().catch(() => {});
@@ -80,19 +81,9 @@ export default function ProductCard({ product }) {
         return () => observer.disconnect();
     }, [product.video]);
 
-    // Photos stay still until someone is on this card: mouse hover on
-    // desktop, or (touch screens) the card sitting in the middle band of the
-    // screen. Leaving resets to the main photo.
-    useEffect(() => {
-        if (galleryImages.length < 2) return;
-        if (typeof window === 'undefined' || !window.matchMedia('(hover: none)').matches) return;
-        const el = cardRef.current;
-        if (!el) return;
-        const observer = new IntersectionObserver(([entry]) => setFocused(entry.isIntersecting), { rootMargin: '-35% 0px -35% 0px' });
-        observer.observe(el);
-        return () => observer.disconnect();
-    }, [galleryImages.length]);
-
+    // Photos stay still; they cycle only while a mouse hovers the card
+    // (touch screens never cycle — the thumbnails are there to tap).
+    // Leaving resets to the main photo.
     useEffect(() => {
         if (!focused) { setActiveIndex(0); return; }
         if (galleryImages.length < 2) return;
