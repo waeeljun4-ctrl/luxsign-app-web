@@ -14,7 +14,100 @@ function StatCard({ label, value, color, bg, icon, href }) {
     );
 }
 
-export default function Dashboard({ stats, recent_orders, top_products }) {
+const SOURCE_LABELS = {
+    direct: '🔗 مباشر / رابط',
+    facebook: '📘 فيسبوك',
+    instagram: '📸 إنستغرام',
+    google: '🔎 جوجل',
+    tiktok: '🎵 تيك توك',
+    whatsapp: '💬 واتساب',
+};
+
+function VisitorsSection({ visitors }) {
+    const max = Math.max(1, ...visitors.series.map(d => d.visitors));
+    const cards = [
+        { label: 'زوار اليوم', value: visitors.today, sub: `${visitors.today_views} مشاهدة صفحة`, strong: true },
+        { label: 'أمس', value: visitors.yesterday },
+        { label: 'آخر 7 أيام', value: visitors.last_7 },
+        { label: 'آخر 30 يوم', value: visitors.last_30 },
+    ];
+    const totalSources = visitors.sources.reduce((s, x) => s + Number(x.visitors), 0) || 1;
+
+    return (
+        <div className="mb-8">
+            <h2 className="font-black text-ink mb-3">👥 زوار الموقع</h2>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                {cards.map(c => (
+                    <div key={c.label} className={`rounded-2xl p-5 flex flex-col gap-1 ${c.strong ? 'bg-ink' : 'bg-white border border-cream-3'}`}>
+                        <p className={`text-3xl font-black ${c.strong ? 'text-gold' : 'text-ink'}`}>{c.value}</p>
+                        <p className={`text-xs font-bold ${c.strong ? 'text-white/70' : 'text-muted'}`}>{c.label}</p>
+                        {c.sub && <p className="text-[11px] text-white/40">{c.sub}</p>}
+                    </div>
+                ))}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-cream-3 p-4 mb-4">
+                <p className="text-xs font-bold text-muted mb-3">الزوار يوميًا — آخر 30 يوم</p>
+                <div className="overflow-x-auto">
+                    <div dir="ltr" className="flex items-end gap-1 h-32 min-w-[480px]">
+                        {visitors.series.map((d, i) => {
+                            const isToday = i === visitors.series.length - 1;
+                            const label = new Date(d.date + 'T12:00:00').toLocaleDateString('ar-PS', { day: 'numeric', month: 'numeric' });
+                            return (
+                                <div key={d.date} title={`${label}: ${d.visitors} زائر · ${d.views} مشاهدة`}
+                                    className="flex-1 h-full flex flex-col justify-end items-center group">
+                                    <span className="text-[9px] font-bold text-muted opacity-0 group-hover:opacity-100 mb-0.5">{d.visitors}</span>
+                                    <div className={`w-full rounded-t ${isToday ? 'bg-gold' : 'bg-ink/80 group-hover:bg-gold'}`}
+                                        style={{ height: `${Math.max(d.visitors ? 4 : 1, (d.visitors / max) * 100)}%` }} />
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <div dir="ltr" className="flex justify-between text-[10px] text-muted mt-1.5 min-w-[480px]">
+                        <span>{new Date(visitors.series[0].date + 'T12:00:00').toLocaleDateString('ar-PS', { day: 'numeric', month: 'numeric' })}</span>
+                        <span>اليوم</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-4">
+                <div className="bg-white rounded-2xl border border-cream-3 p-4">
+                    <p className="text-xs font-bold text-muted mb-3">👀 أكثر المنتجات مشاهدة (30 يوم)</p>
+                    {visitors.top_products.length === 0
+                        ? <p className="text-sm text-muted text-center py-4">لا توجد بيانات بعد</p>
+                        : visitors.top_products.map((p, i) => (
+                            <div key={i} className="flex items-center justify-between py-1.5 text-sm">
+                                <span className="font-bold text-ink truncate">{p.name}</span>
+                                <span className="text-xs bg-gold-pale text-gold font-bold px-2 py-0.5 rounded-full shrink-0">{p.visitors} زائر</span>
+                            </div>
+                        ))}
+                </div>
+                <div className="bg-white rounded-2xl border border-cream-3 p-4">
+                    <p className="text-xs font-bold text-muted mb-3">📍 من وين إجو الزوار (30 يوم)</p>
+                    {visitors.sources.length === 0
+                        ? <p className="text-sm text-muted text-center py-4">لا توجد بيانات بعد</p>
+                        : visitors.sources.map(s => {
+                            const pct = Math.round((Number(s.visitors) / totalSources) * 100);
+                            return (
+                                <div key={s.source} className="py-1.5">
+                                    <div className="flex items-center justify-between text-sm mb-1">
+                                        <span className="font-bold text-ink">{SOURCE_LABELS[s.source] || s.source}</span>
+                                        <span className="text-xs text-muted">{s.visitors} · {pct}%</span>
+                                    </div>
+                                    <div className="h-1.5 bg-cream-2 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gold rounded-full" style={{ width: `${pct}%` }} />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function Dashboard({ stats, recent_orders, top_products, visitors }) {
     return (
         <>
             <Head title="لوحة التحكم" />
@@ -39,6 +132,8 @@ export default function Dashboard({ stats, recent_orders, top_products }) {
                         value={`${stats.today_total}₪`}
                         color="text-gold" bg="bg-gold-pale" href="/admin/orders" />
                 </div>
+
+                <VisitorsSection visitors={visitors} />
 
                 <div className="grid lg:grid-cols-2 gap-6">
 

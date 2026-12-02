@@ -80,7 +80,6 @@ function AccountLink() {
 const LANGS = [
     { code: 'ar', label: 'ع',  full: 'العربية' },
     { code: 'he', label: 'ע',  full: 'עברית'   },
-    { code: 'en', label: 'EN', full: 'English'  },
 ];
 
 function LangPicker() {
@@ -215,7 +214,7 @@ function ProductPageContent({ product, related }) {
         touchStartX.current = null;
     }
 
-    const localeQtyLabels = locale === 'he' ? product.qty_labels_he : locale === 'en' ? product.qty_labels_en : null;
+    const localeQtyLabels = locale === 'he' ? product.qty_labels_he : null;
     const qtyLabelAt = (i) => localeQtyLabels?.[i]?.trim() || product.qty_labels?.[i];
 
     const hasPresets = product.preset_sizes?.length > 0;
@@ -503,7 +502,7 @@ function ProductPageContent({ product, related }) {
                             <div className="space-y-3">
                                 <p className="text-xs font-bold tracking-widest uppercase text-muted">{t('specsHeading')}</p>
                                 {specFields.map(field => {
-                                    const localeOptions = locale === 'he' ? field.options_he : locale === 'en' ? field.options_en : null;
+                                    const localeOptions = locale === 'he' ? field.options_he : null;
                                     const pDims = previewDims[field.id] || { w: 80, h: 80 };
                                     const pIsCircle = field.preview_shape === 'circle';
                                     const pMaxPx = 72;

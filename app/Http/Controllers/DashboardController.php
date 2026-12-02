@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -33,6 +34,64 @@ class DashboardController extends Controller
             ],
             'recent_orders' => $orders->take(10)->values(),
             'top_products'  => $topProducts,
+            'visitors'      => $this->visitorStats(),
         ]);
+    }
+
+    private function visitorStats(): array
+    {
+        $today = now('Asia/Hebron')->startOfDay();
+        $from  = $today->copy()->subDays(29)->toDateString();
+
+        // The visitor hash rotates daily, so a "visitor" is one person on one day.
+        $daily = DB::table('site_visits')
+            ->where('visited_on', '>=', $from)
+            ->groupBy('visited_on')
+            ->selectRaw('visited_on, COUNT(DISTINCT visitor_hash) AS visitors, COUNT(*) AS views')
+            ->get()
+            ->keyBy(fn ($r) => (string) $r->visited_on);
+
+        $series = [];
+        for ($d = $today->copy()->subDays(29); $d->lte($today); $d->addDay()) {
+            $key = $d->toDateString();
+            $series[] = [
+                'date'     => $key,
+                'visitors' => (int) ($daily[$key]->visitors ?? 0),
+                'views'    => (int) ($daily[$key]->views ?? 0),
+            ];
+        }
+
+        $sum = fn (int $days) => collect($series)->slice(-$days)->sum('visitors');
+        $visitorKey = "CONCAT(visited_on, visitor_hash)";
+
+        $topProducts = DB::table('site_visits')
+            ->join('products', 'products.id', '=', 'site_visits.product_id')
+            ->where('visited_on', '>=', $from)
+            ->groupBy('products.id', 'products.name')
+            ->selectRaw("products.name, COUNT(DISTINCT $visitorKey) AS visitors")
+            ->orderByDesc('visitors')
+            ->limit(5)
+            ->get();
+
+        $sources = DB::table('site_visits')
+            ->where('visited_on', '>=', $from)
+            ->whereNotNull('source')
+            ->groupBy('source')
+            ->selectRaw("source, COUNT(DISTINCT $visitorKey) AS visitors")
+            ->orderByDesc('visitors')
+            ->get();
+        $direct = max(0, $sum(30) - (int) $sources->sum('visitors'));
+        if ($direct > 0) $sources->push((object) ['source' => 'direct', 'visitors' => $direct]);
+
+        return [
+            'today'        => end($series)['visitors'],
+            'today_views'  => end($series)['views'],
+            'yesterday'    => $series[28]['visitors'],
+            'last_7'       => $sum(7),
+            'last_30'      => $sum(30),
+            'series'       => $series,
+            'top_products' => $topProducts,
+            'sources'      => $sources->sortByDesc('visitors')->values(),
+        ];
     }
 }

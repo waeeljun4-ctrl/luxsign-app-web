@@ -6,11 +6,11 @@ const LocaleContext = createContext(null);
 
 function detectLocale() {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (['ar', 'he', 'en'].includes(saved)) return saved;
-    const lang = (navigator.language || '').slice(0, 2).toLowerCase();
-    if (lang === 'he') return 'he';
-    if (lang === 'en') return 'en';
-    return 'ar';
+    if (['ar', 'he'].includes(saved)) return saved;
+    // 'iw' is the legacy Hebrew code some Android versions still report.
+    const langs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+    const primary = (langs[0] || '').slice(0, 2).toLowerCase();
+    return primary === 'he' || primary === 'iw' ? 'he' : 'ar';
 }
 
 export function LocaleProvider({ children }) {

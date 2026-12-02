@@ -7,6 +7,8 @@ import { localField } from '../../i18n';
 import CartDrawer from '../../Components/CartDrawer';
 import ProductCard from '../../Components/ProductCard';
 import WhatsAppButton from '../../Components/WhatsAppButton';
+import Reveal, { useInView } from '../../Components/Reveal';
+import TrustTicker from '../../Components/TrustTicker';
 import { Toast } from '../../Components/UI';
 import { WA_LINK, waMsg } from '../../config';
 
@@ -87,7 +89,6 @@ function AccountLink() {
 const LANGS = [
     { code: 'ar', label: 'ع',  full: 'العربية' },
     { code: 'he', label: 'ע',  full: 'עברית'   },
-    { code: 'en', label: 'EN', full: 'English'  },
 ];
 
 function LangPicker() {
@@ -160,14 +161,14 @@ function HeroSlider({ slides }) {
                     return (
                         <div key={s.id} dir={dict.dir}
                             style={s.image ? { backgroundImage: `linear-gradient(to bottom right, rgba(27,36,49,.8), rgba(27,36,49,.6)), url(/storage/${s.image})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-                            className={`relative w-full shrink-0 px-6 py-16 sm:py-24 text-center overflow-hidden ${s.image ? '' : `bg-gradient-to-br ${HERO_GRADIENTS[i % HERO_GRADIENTS.length]}`}`}>
+                            className={`relative w-full shrink-0 px-6 py-16 sm:py-24 overflow-hidden ${s.image ? 'text-center' : `bg-gradient-to-br ${HERO_GRADIENTS[i % HERO_GRADIENTS.length]} text-center lg:text-start`}`}>
                             {!s.image && (
                                 <>
-                                    <div className={`absolute -top-16 -end-16 w-72 h-72 rounded-full ${orb1} blur-3xl`} />
-                                    <div className={`absolute -bottom-20 -start-10 w-80 h-80 rounded-full ${orb2} blur-3xl`} />
+                                    <div className={`absolute -top-16 -end-16 w-72 h-72 rounded-full ${orb1} blur-3xl animate-float`} />
+                                    <div className={`absolute -bottom-20 -start-10 w-80 h-80 rounded-full ${orb2} blur-3xl animate-float`} style={{ animationDelay: '-3s' }} />
                                 </>
                             )}
-                            <div className="relative">
+                            <div className="relative text-center">
                                 <span className="inline-block text-[11px] font-black tracking-[0.2em] uppercase rounded-full px-3 py-1 mb-4 text-white bg-white/15 border border-white/20">
                                     LUXSIGN 141
                                 </span>
@@ -175,13 +176,22 @@ function HeroSlider({ slides }) {
                                 {subtitle && <p className="text-sm sm:text-base text-white/70 max-w-md mx-auto mb-7 leading-relaxed">{subtitle}</p>}
                                 {ctaText && (
                                     s.cta_link
-                                        ? <a href={s.cta_link} className="inline-block bg-gold text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-gold/30 hover:bg-white hover:text-ink hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">{ctaText}</a>
-                                        : <span className="inline-block bg-gold text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-gold/30">{ctaText}</span>
+                                        ? <a href={s.cta_link} className="relative inline-block overflow-hidden bg-gold text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-gold/30 hover:bg-white hover:text-ink hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
+                                            <span className="relative">{ctaText}</span>
+                                            <span className="shimmer-sweep absolute inset-0 pointer-events-none" />
+                                        </a>
+                                        : <span className="relative inline-block overflow-hidden bg-gold text-white font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-gold/30">
+                                            <span className="relative">{ctaText}</span>
+                                            <span className="shimmer-sweep absolute inset-0 pointer-events-none" />
+                                        </span>
                                 )}
                             </div>
                         </div>
                     );
                 })}
+            </div>
+            <div className={`absolute ${slides.length > 1 ? 'bottom-10' : 'bottom-3'} left-1/2 -translate-x-1/2 text-white/50 text-lg animate-bounce pointer-events-none`}>
+                ⌄
             </div>
             {slides.length > 1 && (
                 <>
@@ -254,7 +264,6 @@ function StoreContent({ heroSlides, categories, products }) {
             <nav className="sticky top-0 z-30 bg-white/95 dark:bg-ink/95 backdrop-blur-md border-b border-cream-3 dark:border-white/10 h-14 flex items-center justify-between px-4 shadow-sm gap-3">
                 <div className="flex items-center gap-3 shrink-0">
                     <div className="hidden lg:flex items-center gap-4 text-sm font-bold">
-                        <a href="/preview" className="text-gold hover:text-gold-light transition-colors">📸 عاين على محلك</a>
                         <Link href="/portfolio" className="text-muted hover:text-ink dark:hover:text-cream transition-colors">{t('portfolioLabel')}</Link>
                         <Link href="/testimonials" className="text-muted hover:text-ink dark:hover:text-cream transition-colors">{t('testimonialsLabel')}</Link>
                     </div>
@@ -294,8 +303,11 @@ function StoreContent({ heroSlides, categories, products }) {
             {/* Hero slider */}
             <HeroSlider slides={heroSlides} />
 
+            {/* Trust ticker — continuous scroll, pauses on hover */}
+            <TrustTicker />
+
             {/* Trust badges */}
-            <div className="bg-white dark:bg-ink-2 border-b border-cream-3 dark:border-white/10">
+            <Reveal as="div" className="bg-white dark:bg-ink-2 border-b border-cream-3 dark:border-white/10">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-6 px-4 py-6 max-w-6xl mx-auto">
                     {dict.trustBadges.map((b, i) => (
                         <div key={i} className="flex items-center gap-3">
@@ -307,10 +319,10 @@ function StoreContent({ heroSlides, categories, products }) {
                         </div>
                     ))}
                 </div>
-            </div>
+            </Reveal>
 
             {/* Categories showcase — carousel */}
-            <div className="py-10 px-4">
+            <Reveal as="div" className="py-10 px-4">
                 <h2 className="text-2xl font-black text-ink dark:text-cream text-center mb-6">{t('categoriesHeading')}</h2>
                 <div className="relative max-w-6xl mx-auto">
                     <button onClick={() => scrollCats(catsRef, dict.dir, 1)}
@@ -363,36 +375,13 @@ function StoreContent({ heroSlides, categories, products }) {
                         </div>
                     )}
                 </div>
-            </div>
+            </Reveal>
 
             {/* Products */}
-            <div>
-                <div className="flex items-center justify-between px-4 mb-3">
-                    <div className="flex items-center gap-2">
-                        <h2 className="font-black text-ink dark:text-cream">{catTitle}</h2>
-                        {activeCat !== 'all' && (
-                            <button onClick={() => setActiveCat('all')} className="text-xs text-gold font-bold hover:underline">✕ {t('all')}</button>
-                        )}
-                    </div>
-                    <span className="text-xs text-muted">{t('productsCount')(filtered.length)}</span>
-                </div>
-
-                {filtered.length === 0 ? (
-                    <div className="text-center py-16 text-muted">
-                        <div className="text-4xl mb-3">🔍</div>
-                        <p className="text-sm">{t('noResults')}</p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 px-3 pb-10">
-                        {filtered.map(p => (
-                            <ProductCard key={p.id} product={p} />
-                        ))}
-                    </div>
-                )}
-            </div>
+            <ProductsSection catTitle={catTitle} activeCat={activeCat} setActiveCat={setActiveCat} filtered={filtered} t={t} />
 
             {/* FAQ */}
-            <FAQ />
+            <Reveal as="div"><FAQ /></Reveal>
 
             {/* Footer */}
             <footer className="bg-ink px-4 py-10 text-center font-cairo">
@@ -403,7 +392,6 @@ function StoreContent({ heroSlides, categories, products }) {
                         {t('footerTrust')}
                     </p>
                     <div className="flex justify-center gap-4 text-xs font-bold mb-5">
-                        <a href="/preview" className="text-gold hover:text-gold-light transition-colors">📸 عاين على محلك</a>
                         <Link href="/portfolio" className="text-white/40 hover:text-gold transition-colors">{t('portfolioLabel')}</Link>
                         <Link href="/testimonials" className="text-white/40 hover:text-gold transition-colors">{t('testimonialsLabel')}</Link>
                     </div>
@@ -444,6 +432,44 @@ function StoreContent({ heroSlides, categories, products }) {
             <CartDrawer />
             <Toast message={toast.msg} show={toast.show} />
             <WhatsAppButton />
+        </div>
+    );
+}
+
+// Cards cascade in one after another (capped stagger so a long catalog
+// doesn't make the last row wait seconds) instead of the whole grid fading
+// in as one flat block — this is the part that's actually noticeable while
+// scrolling, unlike a single Reveal around the grid container.
+function ProductsSection({ catTitle, activeCat, setActiveCat, filtered, t }) {
+    const [ref, visible] = useInView(0.05);
+    return (
+        <div ref={ref}>
+            <div className="flex items-center justify-between px-4 mb-3">
+                <div className="flex items-center gap-2">
+                    <h2 className="font-black text-ink dark:text-cream">{catTitle}</h2>
+                    {activeCat !== 'all' && (
+                        <button onClick={() => setActiveCat('all')} className="text-xs text-gold font-bold hover:underline">✕ {t('all')}</button>
+                    )}
+                </div>
+                <span className="text-xs text-muted">{t('productsCount')(filtered.length)}</span>
+            </div>
+
+            {filtered.length === 0 ? (
+                <div className="text-center py-16 text-muted">
+                    <div className="text-4xl mb-3">🔍</div>
+                    <p className="text-sm">{t('noResults')}</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 px-3 pb-10">
+                    {filtered.map((p, i) => (
+                        <div key={p.id}
+                            style={{ transitionDelay: visible ? `${Math.min(i, 11) * 45}ms` : '0ms' }}
+                            className={`transition-all duration-500 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}>
+                            <ProductCard product={p} />
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

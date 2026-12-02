@@ -34,15 +34,16 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // ── PUBLIC STORE ──
-Route::get('/',              [StoreController::class, 'index'])->name('home');
-Route::get('/product/{product}', [StoreController::class, 'product'])->name('store.product');
-Route::get('/portfolio',     [StoreController::class, 'portfolio'])->name('portfolio');
-Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
-Route::post('/chat', [ChatController::class, 'send'])->middleware('throttle:20,1')->name('chat.send');
+Route::middleware('track')->group(function () {
+    Route::get('/',              [StoreController::class, 'index'])->name('home');
+    Route::get('/product/{product}', [StoreController::class, 'product'])->name('store.product');
+    Route::get('/portfolio',     [StoreController::class, 'portfolio'])->name('portfolio');
+    Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
+});
 
-// استوديو القارمة ثلاثي الأبعاد — بناية مولّدة، الزبون يصمم القارمة ويشوفها
-// فورًا بمنظور ثلاثي الأبعاد قبل ما يطلب
-Route::get('/preview', [SignPreviewController::class, 'index'])->name('preview.index');
+// استوديو القارمة ثلاثي الأبعاد — مخفي عن الزباين (للأدمن بس) لحد ما يخلص تصميمه
+Route::get('/preview', [SignPreviewController::class, 'index'])->middleware(['auth', 'admin'])->name('preview.index');
+Route::post('/chat', [ChatController::class, 'send'])->middleware('throttle:20,1')->name('chat.send');
 
 // ── AUTH ──
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login')->middleware('guest');
