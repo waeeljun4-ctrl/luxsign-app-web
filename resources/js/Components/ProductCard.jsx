@@ -42,9 +42,30 @@ export default function ProductCard({ product }) {
     const soldOut = product.track_stock && product.stock_quantity <= 0;
     const lowStock = product.track_stock && !soldOut && product.stock_quantity <= 10;
 
+    const touchStartedAt = useRef(0);
+    const suppressClick = useRef(false);
+
+    function handleTouchStart(e) {
+        suppressClick.current = false;
+        if (e.target.closest('button')) return;
+        touchStartedAt.current = Date.now();
+        setFocused('touch');
+    }
+
+    function handleTouchEnd() {
+        // Holding a card to preview its photos shouldn't open it on release.
+        if (Date.now() - touchStartedAt.current > 450) suppressClick.current = true;
+        setFocused(false);
+    }
+
+    function handleClick() {
+        if (suppressClick.current) { suppressClick.current = false; return; }
+        router.visit(`/product/${product.id}`);
+    }
+
     function handleMouseEnter() {
         // Touch devices fire an emulated mouseenter on tap; ignore it there.
-        if (window.matchMedia('(hover: hover)').matches) setFocused(true);
+        if (window.matchMedia('(hover: hover)').matches) setFocused('mouse');
         if (!product.video) return;
         setHovering(true);
         videoRef.current?.play().catch(() => {});
@@ -81,27 +102,32 @@ export default function ProductCard({ product }) {
         return () => observer.disconnect();
     }, [product.video]);
 
-    // Photos stay still; they cycle only while a mouse hovers the card
-    // (touch screens never cycle — the thumbnails are there to tap).
-    // Leaving resets to the main photo.
+    // Photos stay still; they cycle only while a mouse hovers the card or a
+    // finger rests on it. Leaving / lifting resets to the main photo.
     useEffect(() => {
         if (!focused) { setActiveIndex(0); return; }
         if (galleryImages.length < 2) return;
         let intervalId;
         const advance = () => setActiveIndex(i => (i + 1) % galleryImages.length);
-        // Per-card offset so two cards in the same row never flip in sync.
+        const isTouch = focused === 'touch';
+        // Per-card offset (mouse) so two cards in the same row never flip in sync;
+        // a held finger gets a quicker start since holds are short.
         const timeoutId = setTimeout(() => {
             advance();
-            intervalId = setInterval(advance, 1400);
-        }, 450 + (product.id % 4) * 250);
+            intervalId = setInterval(advance, isTouch ? 900 : 1400);
+        }, isTouch ? 300 : 450 + (product.id % 4) * 250);
         return () => { clearTimeout(timeoutId); clearInterval(intervalId); };
     }, [focused, galleryImages.length, product.id]);
 
     return (
-        <div ref={cardRef} onClick={() => router.visit(`/product/${product.id}`)}
+        <div ref={cardRef} onClick={handleClick}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            className="bg-white dark:bg-ink-2 rounded-2xl overflow-hidden border-[1.5px] border-cream-3 dark:border-white/10 hover:border-gold-light hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer">
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            onContextMenu={e => { if (focused === 'touch') e.preventDefault(); }}
+            className="select-none [-webkit-touch-callout:none]bg-white dark:bg-ink-2 rounded-2xl overflow-hidden border-[1.5px] border-cream-3 dark:border-white/10 hover:border-gold-light hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer">
 
             {/* Image / Video */}
             <div className="relative overflow-hidden aspect-square bg-gradient-to-br from-cream-2 to-cream-3 dark:from-ink dark:to-ink-2">
