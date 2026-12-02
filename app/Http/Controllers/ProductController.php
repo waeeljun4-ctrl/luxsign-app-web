@@ -136,6 +136,7 @@ class ProductController extends Controller
         // Inventory page now — a new product just keeps the "unlimited
         // stock" default (track_stock=false) until set there.
         $data = $this->parseArrayFields($request->validate($this->validateFields()));
+        unset($data['image'], $data['video']);
 
         $data['name_he'] = $translator->translate($data['name'], 'he');
         $data['name_en'] = $translator->translate($data['name'], 'en');
@@ -169,6 +170,9 @@ class ProductController extends Controller
         // track_stock/stock_quantity are managed exclusively from the
         // Inventory page now — leave whatever is already set untouched.
         $data = $this->parseArrayFields($request->validate($this->validateFields()));
+        // The form always sends image/video (null when not re-uploaded);
+        // only a real upload may replace the stored file.
+        unset($data['image'], $data['video']);
 
         $data['name_he'] = $translator->translate($data['name'], 'he');
         $data['name_en'] = $translator->translate($data['name'], 'en');
