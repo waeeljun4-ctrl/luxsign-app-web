@@ -8,7 +8,7 @@ export default function ProductCard({ product }) {
     const videoRef = useRef(null);
     const cardRef = useRef(null);
     const [hovering, setHovering] = useState(false);
-    const [visible, setVisible] = useState(false);
+    const [focused, setFocused] = useState(false);
     const galleryImages = [product.image, ...(product.images || [])].filter(Boolean);
     const [activeIndex, setActiveIndex] = useState(0);
 
@@ -43,12 +43,14 @@ export default function ProductCard({ product }) {
     const lowStock = product.track_stock && !soldOut && product.stock_quantity <= 10;
 
     function handleMouseEnter() {
+        setFocused(true);
         if (!product.video) return;
         setHovering(true);
         videoRef.current?.play().catch(() => {});
     }
 
     function handleMouseLeave() {
+        setFocused(false);
         if (!product.video) return;
         setHovering(false);
         if (videoRef.current) {
@@ -78,25 +80,31 @@ export default function ProductCard({ product }) {
         return () => observer.disconnect();
     }, [product.video]);
 
-    // Only cycle the gallery while the card is actually on screen — a
-    // storefront with 100+ products was otherwise cycling every card's
-    // gallery simultaneously forever, continuously re-requesting images
-    // for cards nobody was looking at.
+    // Photos stay still until someone is on this card: mouse hover on
+    // desktop, or (touch screens) the card sitting in the middle band of the
+    // screen. Leaving resets to the main photo.
     useEffect(() => {
+        if (galleryImages.length < 2) return;
+        if (typeof window === 'undefined' || !window.matchMedia('(hover: none)').matches) return;
         const el = cardRef.current;
         if (!el) return;
-        const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: '200px' });
+        const observer = new IntersectionObserver(([entry]) => setFocused(entry.isIntersecting), { rootMargin: '-35% 0px -35% 0px' });
         observer.observe(el);
         return () => observer.disconnect();
-    }, []);
+    }, [galleryImages.length]);
 
-    // Auto-cycle through the product's photos so the card itself previews
-    // the gallery without the customer needing to open it.
     useEffect(() => {
-        if (!visible || galleryImages.length < 2) return;
-        const id = setInterval(() => setActiveIndex(i => (i + 1) % galleryImages.length), 2500);
-        return () => clearInterval(id);
-    }, [visible, galleryImages.length]);
+        if (!focused) { setActiveIndex(0); return; }
+        if (galleryImages.length < 2) return;
+        let intervalId;
+        const advance = () => setActiveIndex(i => (i + 1) % galleryImages.length);
+        // Per-card offset so two cards in the same row never flip in sync.
+        const timeoutId = setTimeout(() => {
+            advance();
+            intervalId = setInterval(advance, 1400);
+        }, 450 + (product.id % 4) * 250);
+        return () => { clearTimeout(timeoutId); clearInterval(intervalId); };
+    }, [focused, galleryImages.length, product.id]);
 
     return (
         <div ref={cardRef} onClick={() => router.visit(`/product/${product.id}`)}
