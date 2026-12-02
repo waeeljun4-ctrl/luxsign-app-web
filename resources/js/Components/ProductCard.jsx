@@ -42,26 +42,27 @@ export default function ProductCard({ product }) {
     const soldOut = product.track_stock && product.stock_quantity <= 0;
     const lowStock = product.track_stock && !soldOut && product.stock_quantity <= 10;
 
-    const touchStartedAt = useRef(0);
-    const suppressClick = useRef(false);
-
-    function handleTouchStart(e) {
-        suppressClick.current = false;
-        if (e.target.closest('button')) return;
-        touchStartedAt.current = Date.now();
-        setFocused('touch');
-    }
-
-    function handleTouchEnd() {
-        // Holding a card to preview its photos shouldn't open it on release.
-        if (Date.now() - touchStartedAt.current > 450) suppressClick.current = true;
-        setFocused(false);
-    }
-
-    function handleClick() {
-        if (suppressClick.current) { suppressClick.current = false; return; }
+    // Touch screens: first tap on the photo "selects" the card (photos keep
+    // cycling); tapping the photo again, or the name/price, opens it.
+    function handleClick(e) {
+        const touch = window.matchMedia('(hover: none)').matches;
+        if (touch && galleryImages.length > 1 && focused !== 'touch' && e.target.closest('[data-card-photo]')) {
+            setFocused('touch');
+            window.dispatchEvent(new CustomEvent('product-card-select', { detail: product.id }));
+            return;
+        }
         router.visit(`/product/${product.id}`);
     }
+
+    // Only one selected card at a time, and it stops once scrolled off screen.
+    useEffect(() => {
+        if (focused !== 'touch') return;
+        const onSelect = (e) => { if (e.detail !== product.id) setFocused(false); };
+        window.addEventListener('product-card-select', onSelect);
+        const observer = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) setFocused(false); });
+        if (cardRef.current) observer.observe(cardRef.current);
+        return () => { window.removeEventListener('product-card-select', onSelect); observer.disconnect(); };
+    }, [focused, product.id]);
 
     function handleMouseEnter() {
         // Touch devices fire an emulated mouseenter on tap; ignore it there.
@@ -102,8 +103,8 @@ export default function ProductCard({ product }) {
         return () => observer.disconnect();
     }, [product.video]);
 
-    // Photos stay still; they cycle only while a mouse hovers the card or a
-    // finger rests on it. Leaving / lifting resets to the main photo.
+    // Photos stay still; they cycle only while a mouse hovers the card or
+    // while it's selected by a tap on touch screens. Ending resets to the main photo.
     useEffect(() => {
         if (!focused) { setActiveIndex(0); return; }
         if (galleryImages.length < 2) return;
@@ -111,11 +112,11 @@ export default function ProductCard({ product }) {
         const advance = () => setActiveIndex(i => (i + 1) % galleryImages.length);
         const isTouch = focused === 'touch';
         // Per-card offset (mouse) so two cards in the same row never flip in sync;
-        // a held finger gets a quicker start since holds are short.
+        // a tap-selected card starts right away so the tap feels answered.
         const timeoutId = setTimeout(() => {
             advance();
-            intervalId = setInterval(advance, isTouch ? 900 : 1400);
-        }, isTouch ? 300 : 450 + (product.id % 4) * 250);
+            intervalId = setInterval(advance, isTouch ? 1100 : 1400);
+        }, isTouch ? 250 : 450 + (product.id % 4) * 250);
         return () => { clearTimeout(timeoutId); clearInterval(intervalId); };
     }, [focused, galleryImages.length, product.id]);
 
@@ -123,14 +124,10 @@ export default function ProductCard({ product }) {
         <div ref={cardRef} onClick={handleClick}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
-            onContextMenu={e => { if (focused === 'touch') e.preventDefault(); }}
-            className="select-none [-webkit-touch-callout:none]bg-white dark:bg-ink-2 rounded-2xl overflow-hidden border-[1.5px] border-cream-3 dark:border-white/10 hover:border-gold-light hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer">
+            className={`${focused === 'touch' ? 'ring-2 ring-gold ring-offset-2 ring-offset-cream dark:ring-offset-ink ' : ''}bg-white dark:bg-ink-2 rounded-2xl overflow-hidden border-[1.5px] border-cream-3 dark:border-white/10 hover:border-gold-light hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer`}>
 
             {/* Image / Video */}
-            <div className="relative overflow-hidden aspect-square bg-gradient-to-br from-cream-2 to-cream-3 dark:from-ink dark:to-ink-2">
+            <div data-card-photo className="relative overflow-hidden aspect-square bg-gradient-to-br from-cream-2 to-cream-3 dark:from-ink dark:to-ink-2">
                 {galleryImages.length > 0
                     ? <img src={`/storage/${galleryImages[activeIndex]}`} alt={name} loading="lazy" decoding="async" className={`w-full h-full object-cover ${soldOut ? 'opacity-50' : ''}`} />
                     : <div className="w-full h-full flex items-center justify-center text-4xl">{product.icon || '📦'}</div>
