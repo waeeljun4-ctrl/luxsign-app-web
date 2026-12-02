@@ -84,6 +84,7 @@ class DashboardController extends Controller
         if ($direct > 0) $sources->push((object) ['source' => 'direct', 'visitors' => $direct]);
 
         return [
+            'recent'       => $this->todayVisits($today->toDateString()),
             'today'        => end($series)['visitors'],
             'today_views'  => end($series)['views'],
             'yesterday'    => $series[28]['visitors'],
@@ -93,5 +94,29 @@ class DashboardController extends Controller
             'top_products' => $topProducts,
             'sources'      => $sources->sortByDesc('visitors')->values(),
         ];
+    }
+
+    private function todayVisits(string $date): array
+    {
+        $rows = DB::table('site_visits')
+            ->leftJoin('products', 'products.id', '=', 'site_visits.product_id')
+            ->where('visited_on', $date)
+            ->orderBy('site_visits.id')
+            ->get(['site_visits.visitor_hash', 'site_visits.path', 'site_visits.source', 'site_visits.created_at', 'products.name as product_name']);
+
+        // Number visitors in order of their first page today, so the owner
+        // can follow one person's path without seeing any identifier.
+        $numbers = [];
+        foreach ($rows as $r) {
+            $numbers[$r->visitor_hash] ??= count($numbers) + 1;
+        }
+
+        return $rows->reverse()->take(50)->map(fn ($r) => [
+            'time'    => \Carbon\Carbon::parse($r->created_at)->setTimezone('Asia/Hebron')->format('H:i'),
+            'visitor' => $numbers[$r->visitor_hash],
+            'path'    => $r->path,
+            'product' => $r->product_name,
+            'source'  => $r->source,
+        ])->values()->all();
     }
 }

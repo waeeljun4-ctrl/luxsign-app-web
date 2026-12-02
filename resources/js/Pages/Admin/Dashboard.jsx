@@ -23,6 +23,47 @@ const SOURCE_LABELS = {
     whatsapp: '💬 واتساب',
 };
 
+const PAGE_LABELS = {
+    '/': '🏠 الصفحة الرئيسية',
+    '/portfolio': '🖼️ معرض الأعمال',
+    '/testimonials': '⭐ آراء الزبائن',
+};
+
+function pageLabel(v) {
+    if (v.product) return `📦 ${v.product}`;
+    if (v.path.startsWith('/product/')) return '📦 منتج محذوف';
+    return PAGE_LABELS[v.path] || v.path;
+}
+
+function RecentVisits({ visits }) {
+    return (
+        <div className="bg-white rounded-2xl border border-cream-3 p-4 mb-4">
+            <div className="flex items-center justify-between mb-3">
+                <p className="text-xs font-bold text-muted">🕒 آخر الصفحات الي انفتحت اليوم</p>
+                {visits.length > 0 && <span className="text-[11px] text-muted">الأحدث فوق</span>}
+            </div>
+            {visits.length === 0
+                ? <p className="text-sm text-muted text-center py-4">ما في زيارات اليوم لسا</p>
+                : (
+                    <div className="max-h-80 overflow-y-auto -mx-1">
+                        {visits.map((v, i) => (
+                            <div key={i} className={`flex items-center gap-3 px-1 py-2 text-sm ${i < visits.length - 1 ? 'border-b border-cream-3' : ''}`}>
+                                <span dir="ltr" className="text-xs text-muted font-bold w-11 shrink-0">{v.time}</span>
+                                <span className="text-[11px] bg-cream-2 text-ink font-bold px-2 py-0.5 rounded-full shrink-0">زائر {v.visitor}</span>
+                                <span className="font-bold text-ink truncate flex-1">{pageLabel(v)}</span>
+                                {v.source && (
+                                    <span className="text-[11px] bg-gold-pale text-gold font-bold px-2 py-0.5 rounded-full shrink-0">
+                                        {SOURCE_LABELS[v.source] || v.source}
+                                    </span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+        </div>
+    );
+}
+
 function VisitorsSection({ visitors }) {
     const max = Math.max(1, ...visitors.series.map(d => d.visitors));
     const cards = [
@@ -40,9 +81,9 @@ function VisitorsSection({ visitors }) {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
                 {cards.map(c => (
                     <div key={c.label} className={`rounded-2xl p-5 flex flex-col gap-1 ${c.strong ? 'bg-ink' : 'bg-white border border-cream-3'}`}>
-                        <p className={`text-3xl font-black ${c.strong ? 'text-gold' : 'text-ink'}`}>{c.value}</p>
-                        <p className={`text-xs font-bold ${c.strong ? 'text-white/70' : 'text-muted'}`}>{c.label}</p>
-                        {c.sub && <p className="text-[11px] text-white/40">{c.sub}</p>}
+                        <p className={`text-3xl font-black ${c.strong ? 'text-white' : 'text-ink'}`}>{c.value}</p>
+                        <p className={`text-xs font-bold ${c.strong ? 'text-white/80' : 'text-muted'}`}>{c.label}</p>
+                        {c.sub && <p className="text-[11px] text-white/60">{c.sub}</p>}
                     </div>
                 ))}
             </div>
@@ -70,6 +111,8 @@ function VisitorsSection({ visitors }) {
                     </div>
                 </div>
             </div>
+
+            <RecentVisits visits={visitors.recent} />
 
             <div className="grid lg:grid-cols-2 gap-4">
                 <div className="bg-white rounded-2xl border border-cream-3 p-4">
