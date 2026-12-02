@@ -94,12 +94,14 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/spec-templates',                              [SpecTemplateController::class, 'store'])       ->name('specTemplates.store');
     Route::delete('/spec-templates/{specTemplate}',             [SpecTemplateController::class, 'destroy'])     ->name('specTemplates.destroy');
     Route::post('/spec-templates/{specTemplate}/fields',        [SpecTemplateController::class, 'storeField'])  ->name('specTemplates.fields.store');
+    Route::post('/spec-templates/{specTemplate}/fields/reorder', [SpecTemplateController::class, 'reorderFields'])->name('specTemplates.fields.reorder');
     Route::put('/spec-templates/{specTemplate}/fields/{field}', [SpecTemplateController::class, 'updateField']) ->name('specTemplates.fields.update');
     Route::delete('/spec-templates/{specTemplate}/fields/{field}', [SpecTemplateController::class, 'destroyField'])->name('specTemplates.fields.destroy');
 
     // A product's own spec fields (usually seeded from a template, then independent)
     Route::post('/products/{product}/spec-fields/apply-template', [ProductSpecFieldController::class, 'applyTemplate'])->name('products.specFields.applyTemplate');
     Route::post('/products/{product}/spec-fields',                [ProductSpecFieldController::class, 'store'])        ->name('products.specFields.store');
+    Route::post('/products/{product}/spec-fields/reorder',        [ProductSpecFieldController::class, 'reorder'])      ->name('products.specFields.reorder');
     Route::put('/products/{product}/spec-fields/{specField}',     [ProductSpecFieldController::class, 'update'])       ->name('products.specFields.update');
     Route::delete('/products/{product}/spec-fields/{specField}',  [ProductSpecFieldController::class, 'destroy'])      ->name('products.specFields.destroy');
 

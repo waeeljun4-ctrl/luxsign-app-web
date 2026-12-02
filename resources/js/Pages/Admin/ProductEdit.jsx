@@ -3,6 +3,7 @@ import { Head, useForm, Link, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { RepeatingRows } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
+import MoveButtons from '../../Components/MoveButtons';
 
 const PRICING_TYPES = [
     { value: 'fixed',          label: 'سعر ثابت' },
@@ -750,9 +751,10 @@ function SpecFieldsSection({ product, specFields, specTemplates }) {
                 )}
 
                 <div className="space-y-2 mb-3">
-                    {specFields?.map(field => (
-                        <div key={field.id} className="flex items-center justify-between bg-cream rounded-xl px-3.5 py-2.5">
-                            <div>
+                    {specFields?.map((field, index) => (
+                        <div key={field.id} className="flex items-center gap-3 bg-cream rounded-xl px-3.5 py-2.5">
+                            <MoveButtons items={specFields} index={index} url={route('admin.products.specFields.reorder', product.id)} />
+                            <div className="flex-1 min-w-0">
                                 <span className="text-sm font-bold text-ink">{field.label}</span>
                                 <span className="text-xs text-muted mr-2">
                                     {SPEC_FIELD_TYPES.find(t => t.value === field.field_type)?.label}

@@ -63,6 +63,19 @@ class ProductSpecFieldController extends Controller
         return back()->with('success', 'تم تحديث الحقل.');
     }
 
+    public function reorder(Request $request, Product $product)
+    {
+        $ids = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer'])['ids'];
+        $owned = $product->specFields()->pluck('id')->all();
+        abort_unless(count($ids) === count($owned) && ! array_diff($ids, $owned), 422);
+
+        foreach ($ids as $i => $id) {
+            ProductSpecField::whereKey($id)->update(['sort_order' => $i + 1]);
+        }
+
+        return back();
+    }
+
     public function destroy(Product $product, ProductSpecField $specField)
     {
         abort_unless($specField->product_id === $product->id, 404);

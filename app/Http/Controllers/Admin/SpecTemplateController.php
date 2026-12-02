@@ -54,6 +54,19 @@ class SpecTemplateController extends Controller
         return back()->with('success', 'تم تحديث الحقل.');
     }
 
+    public function reorderFields(Request $request, SpecTemplate $specTemplate)
+    {
+        $ids = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer'])['ids'];
+        $owned = $specTemplate->fields()->pluck('id')->all();
+        abort_unless(count($ids) === count($owned) && ! array_diff($ids, $owned), 422);
+
+        foreach ($ids as $i => $id) {
+            SpecTemplateField::whereKey($id)->update(['sort_order' => $i + 1]);
+        }
+
+        return back();
+    }
+
     public function destroyField(SpecTemplate $specTemplate, SpecTemplateField $field)
     {
         abort_unless($field->spec_template_id === $specTemplate->id, 404);

@@ -3,6 +3,7 @@ import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { Button, Modal, Input } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
+import MoveButtons from '../../Components/MoveButtons';
 
 const FIELD_TYPES = [
     { value: 'text', label: 'نص' },
@@ -127,9 +128,10 @@ function TemplateCard({ template }) {
                 <div className="border-t border-cream-3 divide-y divide-cream-3">
                     {template.fields.length === 0 ? (
                         <p className="text-xs text-muted text-center py-6">ما في حقول بعد — ضيف أول حقل</p>
-                    ) : template.fields.map(field => (
-                        <div key={field.id} className="flex items-center justify-between px-4 py-2.5">
-                            <div>
+                    ) : template.fields.map((field, index) => (
+                        <div key={field.id} className="flex items-center gap-3 px-4 py-2.5">
+                            <MoveButtons items={template.fields} index={index} url={route('admin.specTemplates.fields.reorder', template.id)} />
+                            <div className="flex-1 min-w-0">
                                 <span className="text-sm font-bold text-ink">{field.label}</span>
                                 <span className="text-xs text-muted mr-2">
                                     {FIELD_TYPES.find(t => t.value === field.field_type)?.label}
