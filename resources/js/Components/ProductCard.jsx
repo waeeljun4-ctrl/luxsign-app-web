@@ -36,10 +36,9 @@ export default function ProductCard({ product }) {
             : price;
     }
 
-    // "Starts from" only where the price really depends on the customer's choice.
-    const priceVaries = ['sqm', 'pair_width', 'single_width'].includes(product.pricing_type)
-        || (product.pricing_type === 'fixed_per_size' && (product.size_prices?.length ?? 0) > 1)
-        || (product.pricing_type === 'plate_qty' && (product.preset_sizes?.length ?? 0) > 1);
+    // "Starts from" only for prices calculated from the customer's own
+    // measurements; every fixed price (incl. fixed per size/quantity) shows bare.
+    const priceVaries = ['sqm', 'pair_width', 'single_width'].includes(product.pricing_type);
 
     const discount = product.compare_price && product.compare_price > product.price
         ? Math.round((1 - product.price / product.compare_price) * 100)
