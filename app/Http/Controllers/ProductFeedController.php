@@ -43,10 +43,15 @@ class ProductFeedController extends Controller
         $onSale = $p->pricing_type === 'fixed' && $p->compare_price && $p->compare_price > $p->price;
         $images = array_slice(array_values(array_filter($p->images ?? [])), 0, 10);
 
+        // A custom-order price is only a starting point; say so on the ad itself.
+        $from = $p->is_custom ? 'يبدأ من '.rtrim(rtrim(number_format($price, 2, '.', ''), '0'), '.').'₪' : null;
+        $title = trim($p->name);
+        $description = trim($p->description ?: $p->name);
+
         $fields = [
             'g:id'           => (string) $p->id,
-            'g:title'        => mb_substr($p->name, 0, 150),
-            'g:description'  => mb_substr(trim($p->description ?: $p->name), 0, 5000),
+            'g:title'        => $from ? mb_substr($title, 0, 150 - mb_strlen($from) - 3).' — '.$from : mb_substr($title, 0, 150),
+            'g:description'  => mb_substr($from ? "$from — السعر النهائي حسب المقاس والتفاصيل. $description" : $description, 0, 5000),
             'g:link'         => url('/product/'.$p->id),
             'g:image_link'   => url('/storage/'.$p->image),
             'g:availability' => $soldOut ? 'out of stock' : 'in stock',
