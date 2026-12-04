@@ -36,6 +36,11 @@ export default function ProductCard({ product }) {
             : price;
     }
 
+    // "Starts from" only where the price really depends on the customer's choice.
+    const priceVaries = ['sqm', 'pair_width', 'single_width'].includes(product.pricing_type)
+        || (product.pricing_type === 'fixed_per_size' && (product.size_prices?.length ?? 0) > 1)
+        || (product.pricing_type === 'plate_qty' && (product.preset_sizes?.length ?? 0) > 1);
+
     const discount = product.compare_price && product.compare_price > product.price
         ? Math.round((1 - product.price / product.compare_price) * 100)
         : null;
@@ -178,7 +183,7 @@ export default function ProductCard({ product }) {
                 <p className="text-xs text-muted leading-relaxed mb-3">{description}</p>
                 {!product.is_custom && (
                     <div>
-                        <p className="text-xs text-muted">{t('startingFrom')}</p>
+                        {priceVaries && <p className="text-xs text-muted">{t('startingFrom')}</p>}
                         <div className="flex items-center gap-1.5">
                             {discount && <span className="text-xs text-muted line-through">{product.compare_price}₪</span>}
                             <p className="text-base font-black text-ink dark:text-cream">{getStartingPrice()}₪</p>
