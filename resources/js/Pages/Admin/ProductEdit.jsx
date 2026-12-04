@@ -104,12 +104,12 @@ function PortfolioPicker({ photos, product, gallery, index, onClose }) {
     return (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
             <div onClick={e => e.stopPropagation()} className="bg-white rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden font-cairo">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-cream-3">
+                <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-cream-3">
                     <p className="font-black text-ink">{index === null ? '🖼️ إضافة صورة من المعرض' : `🔄 استبدال الصورة رقم ${index + 1} بصورة من المعرض`}</p>
                     <button onClick={onClose} className="w-8 h-8 rounded-full bg-cream-2 text-ink">✕</button>
                 </div>
                 {categories.length > 0 && (
-                    <div className="flex gap-2 overflow-x-auto scrollbar-hide px-5 py-3 border-b border-cream-3">
+                    <div className="shrink-0 flex gap-2 overflow-x-auto scrollbar-hide px-5 py-3 border-b border-cream-3">
                         {['all', ...categories].map(c => (
                             <button key={c} type="button" onClick={() => setCat(c)}
                                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${cat === c ? 'bg-ink text-white border-ink' : 'bg-cream border-cream-3 text-muted'}`}>
@@ -118,7 +118,9 @@ function PortfolioPicker({ photos, product, gallery, index, onClose }) {
                         ))}
                     </div>
                 )}
-                <div className="overflow-y-auto p-4 grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {/* Scroll on a wrapper, not the grid itself: a height-capped grid squeezes its rows and the squares overlap. */}
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                <div className="p-4 grid grid-cols-3 sm:grid-cols-5 gap-2">
                     {shown.map(p => {
                         const isUsed = used.has(p.image);
                         return (
@@ -132,6 +134,7 @@ function PortfolioPicker({ photos, product, gallery, index, onClose }) {
                         );
                     })}
                     {shown.length === 0 && <p className="col-span-full text-center text-sm text-muted py-8">ما في صور بالمعرض</p>}
+                </div>
                 </div>
             </div>
         </div>

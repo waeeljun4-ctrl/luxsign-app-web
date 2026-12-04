@@ -165,11 +165,29 @@ class PortfolioController extends Controller
         return back()->with('success', 'تم حذف الفيديو');
     }
 
+    /** Deleting a photo from the portfolio also removes it from any product showing it. */
     public function destroy(PortfolioProject $portfolioProject)
     {
+        $removedFrom = $portfolioProject->image ? $this->removeFromProducts($portfolioProject->image) : 0;
+
         if ($portfolioProject->image) MediaFiles::deleteIfUnused($portfolioProject->image, null, $portfolioProject->id);
         if ($portfolioProject->video) MediaFiles::deleteIfUnused($portfolioProject->video, null, $portfolioProject->id);
         $portfolioProject->delete();
-        return back()->with('success', 'تم حذف العمل');
+
+        return back()->with('success', $removedFrom ? "تم حذف الصورة من المعرض ومن $removedFrom منتج" : 'تم حذف الصورة من المعرض');
+    }
+
+    /** Returns how many products had the photo. A removed cover is replaced by the product's first gallery photo. */
+    private function removeFromProducts(string $path): int
+    {
+        $products = Product::where(fn ($q) => $q->where('image', $path)->orWhereJsonContains('images', $path))->get();
+
+        foreach ($products as $product) {
+            $images = array_values(array_filter($product->images ?? [], fn ($img) => $img !== $path));
+            $cover = $product->image === $path ? array_shift($images) : $product->image;
+            $product->update(['image' => $cover, 'images' => $images]);
+        }
+
+        return $products->count();
     }
 }

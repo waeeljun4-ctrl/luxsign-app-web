@@ -235,7 +235,7 @@ export default function Portfolio({ projects }) {
     const { order, dragIndex, startDrag } = useDragOrder(projects, route('admin.portfolio.reorder'));
 
     function handleDelete(p) {
-        confirmAction(`حذف ${p.title ? `"${p.title}"` : 'هاي الصورة'} من المعرض؟${p.product_id ? ' (الصورة بتضل بالمنتج)' : ''}`,
+        confirmAction(`حذف ${p.title ? `"${p.title}"` : 'هاي الصورة'} من المعرض؟ إذا الصورة موجودة بمنتج، رح تنحذف منه كمان.`,
             (cb) => destroy(route('admin.portfolio.destroy', p.id), { ...cb, preserveScroll: true }));
     }
 
