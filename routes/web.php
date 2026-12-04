@@ -41,6 +41,9 @@ Route::middleware('track')->group(function () {
     Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
 });
 
+// كتالوج المنتجات لإعلانات ميتا وتيك توك
+Route::get('/meta-feed.xml', [\App\Http\Controllers\ProductFeedController::class, 'meta'])->name('feed.meta');
+
 // استوديو القارمة ثلاثي الأبعاد — مخفي عن الزباين (للأدمن بس) لحد ما يخلص تصميمه
 Route::get('/preview', [SignPreviewController::class, 'index'])->middleware(['auth', 'admin'])->name('preview.index');
 Route::post('/chat', [ChatController::class, 'send'])->middleware('throttle:20,1')->name('chat.send');
