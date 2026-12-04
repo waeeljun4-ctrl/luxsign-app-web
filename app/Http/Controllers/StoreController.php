@@ -26,9 +26,22 @@ class StoreController extends Controller
 
     public function portfolio()
     {
-        return Inertia::render('Portfolio', [
-            'projects' => PortfolioProject::active()->get(),
-        ]);
+        // In the order the admin arranged them (product photos are imported
+        // into the portfolio from the admin page, see PortfolioController).
+        $items = PortfolioProject::active()->get()
+            ->filter(fn ($w) => $w->image || $w->video)
+            ->map(fn ($w) => [
+                'key'         => $w->id,
+                'image'       => $w->image,
+                'video'       => $w->video,
+                'title'       => $w->title,
+                'description' => $w->description,
+                'category'    => $w->category,
+                'product_id'  => $w->product_id,
+            ])
+            ->values();
+
+        return Inertia::render('Portfolio', ['items' => $items]);
     }
 
     public function testimonials()

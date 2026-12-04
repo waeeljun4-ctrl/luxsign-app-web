@@ -9,7 +9,7 @@ class PortfolioProject extends Model
     protected $fillable = [
         'title', 'title_he', 'title_en',
         'description', 'description_he', 'description_en',
-        'category', 'image', 'video', 'sort_order', 'is_active',
+        'category', 'product_id', 'image', 'video', 'sort_order', 'is_active',
     ];
 
     protected $casts = ['is_active' => 'boolean'];

@@ -50,7 +50,7 @@ export default function AdminLayout({ children, title }) {
                     <p className="text-gold font-black text-lg">Lux<span className="text-white">Sign</span></p>
                     <p className="text-white/30 text-xs mt-0.5 tracking-widest">لوحة الإدارة</p>
                 </div>
-                <nav className="flex-1 p-3">
+                <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain sidebar-scroll p-3">
                     {navItems.map(item => (
                         <Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)}
                             className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-bold text-sm mb-1 transition-colors

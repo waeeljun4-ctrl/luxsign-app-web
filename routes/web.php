@@ -130,6 +130,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Portfolio (معرض الأعمال)
     Route::get('/portfolio',                          [PortfolioController::class, 'index'])       ->name('portfolio.index');
     Route::post('/portfolio',                         [PortfolioController::class, 'store'])       ->name('portfolio.store');
+    Route::post('/portfolio/bulk',                    [PortfolioController::class, 'storeMany'])   ->name('portfolio.storeMany');
+    Route::post('/portfolio/import-products',         [PortfolioController::class, 'importProducts'])->name('portfolio.importProducts');
+    Route::post('/portfolio/reorder',                 [PortfolioController::class, 'reorder'])     ->name('portfolio.reorder');
     Route::post('/portfolio/{portfolioProject}',      [PortfolioController::class, 'update'])      ->name('portfolio.update');
     Route::delete('/portfolio/{portfolioProject}/image', [PortfolioController::class, 'destroyImage'])->name('portfolio.destroyImage');
     Route::delete('/portfolio/{portfolioProject}/video', [PortfolioController::class, 'destroyVideo'])->name('portfolio.destroyVideo');
