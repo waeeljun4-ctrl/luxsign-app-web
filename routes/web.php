@@ -219,5 +219,6 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 Route::prefix('api')->group(function () {
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:20,1')->name('coupons.validate');
+    Route::post('/meta-event', [\App\Http\Controllers\MetaEventController::class, 'store'])->middleware('throttle:120,1')->name('meta.event');
     Route::get('/coupons/mine', [CouponController::class, 'myCoupons'])->name('coupons.mine');
 });

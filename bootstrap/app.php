@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
 
+        // Meta's first-party cookies are set by the pixel script in plain text.
+        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureIsAdmin::class,
             'track' => \App\Http\Middleware\TrackVisit::class,

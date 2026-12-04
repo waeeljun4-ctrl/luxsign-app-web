@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useCart } from './CartContext';
 import { useLocale } from './LocaleContext';
 import { Button, Toast } from './UI';
+import { track, newEventId } from '../meta';
 
 export default function CartDrawer() {
     const { items, pricedItems, customItems, removeItem, clear, total, count, open, setOpen } = useCart();
@@ -21,6 +22,17 @@ export default function CartDrawer() {
         setToast({ show: true, msg });
         setTimeout(() => setToast({ show: false, msg: '' }), duration);
     }
+
+    const metaCart = (value) => ({
+        content_ids: items.filter(i => i.productId).map(i => String(i.productId)),
+        content_type: 'product',
+        num_items: count,
+        ...(value > 0 ? { value: Number(value), currency: 'ILS' } : {}),
+    });
+
+    useEffect(() => {
+        if (open && items.length) track('InitiateCheckout', metaCart(total));
+    }, [open]);
 
     useEffect(() => {
         if (!auth?.user || !open) return;
@@ -82,6 +94,8 @@ export default function CartDrawer() {
             payload.append('items', JSON.stringify(items.map(i => ({ name: i.name, price: i.price ?? 0, qty: i.qty, product_id: i.productId, specs: i.specs || [], is_custom: !!i.isCustom }))));
             payload.append('total', total);
             if (coupon?.code) payload.append('coupon_code', coupon.code);
+            const metaEventId = newEventId();
+            payload.append('meta_event_id', metaEventId);
             // Each cart item's own reference images (attached on the product page,
             // not here) — correlated to its position in `items` above.
             items.forEach((item, i) => {
@@ -89,6 +103,8 @@ export default function CartDrawer() {
             });
 
             const { data } = await axios.post('/api/orders', payload, { headers: { 'Content-Type': 'multipart/form-data' } });
+            // The server sends this Purchase too (with the same id), so the browser copy skips the relay.
+            track('Purchase', metaCart(data.order?.total ?? finalTotal), { eventId: metaEventId, server: false });
             if (data.account_created) {
                 showToast(`${t('successOrder')} — ${t('accountCreatedNote')}`, 7000);
             } else {
@@ -116,6 +132,7 @@ export default function CartDrawer() {
         const msg = `${t('waGreeting')}\n${t('waWantToOrder')}\n${lines}\n${t('waTotal')(total)}${nameLine}${phoneLine}${addrLine}${notesLine}`;
         const number = siteSettings?.whatsapp_number;
         if (!number) return;
+        track('Lead', metaCart(total));
         window.open('https://wa.me/' + number + '?text=' + encodeURIComponent(msg), '_blank');
     }
 

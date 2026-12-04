@@ -23,11 +23,12 @@ class SecurityHeaders
         // allowance is needed anymore.
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
-            "script-src 'self'",
+            // connect.facebook.net / facebook.com: Meta Pixel (resources/js/meta.js)
+            "script-src 'self' https://connect.facebook.net",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: blob:",
-            "connect-src 'self'",
+            "img-src 'self' data: blob: https://www.facebook.com",
+            "connect-src 'self' https://www.facebook.com https://connect.facebook.net",
             "frame-ancestors 'none'",
         ]));
 

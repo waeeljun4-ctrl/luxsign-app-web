@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { CartProvider, useCart } from '../../Components/CartContext';
 import { LocaleProvider, useLocale } from '../../Components/LocaleContext';
@@ -9,6 +9,7 @@ import ProductCard from '../../Components/ProductCard';
 import WhatsAppButton from '../../Components/WhatsAppButton';
 import { Button } from '../../Components/UI';
 import { waMsg, WA_LINK } from '../../config';
+import { track } from '../../meta';
 
 function ThemeToggle() {
     const { theme, toggleTheme } = useTheme();
@@ -219,6 +220,15 @@ function ProductPageContent({ product, related }) {
 
     const hasPresets = product.preset_sizes?.length > 0;
     const price = calcPrice(product, w, h, qty, selectedSize);
+    const metaItem = (value) => ({
+        content_ids: [String(product.id)],
+        content_type: 'product',
+        content_name: product.name,
+        ...(product.is_custom || !value ? {} : { value: Number(value), currency: 'ILS' }),
+    });
+
+    useEffect(() => { track('ViewContent', metaItem(price)); }, [product.id]);
+
     const selectedIdx = isFixedPerSize ? (product.preset_sizes?.indexOf(selectedSize) ?? -1) : -1;
     const comparePrice = isFixedPerSize && selectedIdx >= 0 ? product.compare_prices?.[selectedIdx] : (product.compare_price || null);
 
@@ -249,6 +259,7 @@ function ProductPageContent({ product, related }) {
         const specs = specFields.map(f => ({ label: f.label, value: specValues[f.id] ?? '' })).filter(s => s.value !== '');
 
         addItem(name + size, product.icon || '📦', product.is_custom ? null : price, categoryName || '', product.id, specs, refImages, product.is_custom);
+        track('AddToCart', metaItem(price));
         setCartOpen(true);
     }
 
@@ -258,6 +269,7 @@ function ProductPageContent({ product, related }) {
         if (hasSizeInput) size = `${w}×${h} ${t('cm')}`;
         else if (isPlateQty) size = product.qty_labels?.[qty - 1] || `${qty}`;
         else if (isFixedPerSize && selectedSize) size = `${selectedSize} ${t('cm')}`;
+        track('Lead', metaItem(price));
         window.open(WA_LINK(waMsg(name, size, price), siteSettings.whatsapp_number), '_blank');
     }
 
