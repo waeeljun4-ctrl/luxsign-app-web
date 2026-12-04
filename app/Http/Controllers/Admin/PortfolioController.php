@@ -8,8 +8,8 @@ use App\Models\Product;
 use App\Services\ImageCompressionService;
 use App\Services\TranslationService;
 use App\Services\VideoCompressionService;
+use App\Support\MediaFiles;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class PortfolioController extends Controller
@@ -119,11 +119,6 @@ class PortfolioController extends Controller
         return back();
     }
 
-    /** Imported product photos share the product's file; only delete files the portfolio owns. */
-    private function deleteOwnFile(?string $path): void
-    {
-        if ($path && str_starts_with($path, 'portfolio/')) Storage::disk('public')->delete($path);
-    }
 
     public function update(Request $request, PortfolioProject $portfolioProject)
     {
@@ -140,11 +135,11 @@ class PortfolioController extends Controller
         $data['description_en'] = $translator->translate($data['description'] ?? null, 'en');
 
         if ($request->hasFile('image')) {
-            if ($portfolioProject->image) $this->deleteOwnFile($portfolioProject->image);
+            if ($portfolioProject->image) MediaFiles::deleteIfUnused($portfolioProject->image, null, $portfolioProject->id);
             $data['image'] = $imageCompressor->compressAndStore($request->file('image'), 'portfolio');
         }
         if ($request->hasFile('video')) {
-            if ($portfolioProject->video) Storage::disk('public')->delete($portfolioProject->video);
+            if ($portfolioProject->video) MediaFiles::deleteIfUnused($portfolioProject->video, null, $portfolioProject->id);
             $data['video'] = $videoCompressor->compressAndStore($request->file('video'), 'portfolio/videos');
         }
 
@@ -155,7 +150,7 @@ class PortfolioController extends Controller
     public function destroyImage(PortfolioProject $portfolioProject)
     {
         if ($portfolioProject->image) {
-            $this->deleteOwnFile($portfolioProject->image);
+            MediaFiles::deleteIfUnused($portfolioProject->image, null, $portfolioProject->id);
             $portfolioProject->update(['image' => null]);
         }
         return back()->with('success', 'تم حذف الصورة');
@@ -164,7 +159,7 @@ class PortfolioController extends Controller
     public function destroyVideo(PortfolioProject $portfolioProject)
     {
         if ($portfolioProject->video) {
-            Storage::disk('public')->delete($portfolioProject->video);
+            MediaFiles::deleteIfUnused($portfolioProject->video, null, $portfolioProject->id);
             $portfolioProject->update(['video' => null]);
         }
         return back()->with('success', 'تم حذف الفيديو');
@@ -172,8 +167,8 @@ class PortfolioController extends Controller
 
     public function destroy(PortfolioProject $portfolioProject)
     {
-        if ($portfolioProject->image) $this->deleteOwnFile($portfolioProject->image);
-        if ($portfolioProject->video) Storage::disk('public')->delete($portfolioProject->video);
+        if ($portfolioProject->image) MediaFiles::deleteIfUnused($portfolioProject->image, null, $portfolioProject->id);
+        if ($portfolioProject->video) MediaFiles::deleteIfUnused($portfolioProject->video, null, $portfolioProject->id);
         $portfolioProject->delete();
         return back()->with('success', 'تم حذف العمل');
     }

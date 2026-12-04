@@ -88,13 +88,64 @@ function Textarea({ label, error, ...props }) {
     );
 }
 
-export default function ProductEdit({ product, categories, specFields, specTemplates }) {
+function PortfolioPicker({ photos, product, gallery, index, onClose }) {
+    const categories = [...new Set(photos.map(p => p.category).filter(Boolean))];
+    const [cat, setCat] = useState('all');
+    const [busy, setBusy] = useState(null);
+    const used = new Set([product.image, ...gallery]);
+    const shown = cat === 'all' ? photos : photos.filter(p => p.category === cat);
+
+    function choose(photo) {
+        setBusy(photo.id);
+        router.post(route('admin.products.galleryFromPortfolio', product.id), { portfolio_id: photo.id, index },
+            { preserveScroll: true, onSuccess: onClose, onFinish: () => setBusy(null) });
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+            <div onClick={e => e.stopPropagation()} className="bg-white rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden font-cairo">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-cream-3">
+                    <p className="font-black text-ink">{index === null ? '🖼️ إضافة صورة من المعرض' : `🔄 استبدال الصورة رقم ${index + 1} بصورة من المعرض`}</p>
+                    <button onClick={onClose} className="w-8 h-8 rounded-full bg-cream-2 text-ink">✕</button>
+                </div>
+                {categories.length > 0 && (
+                    <div className="flex gap-2 overflow-x-auto scrollbar-hide px-5 py-3 border-b border-cream-3">
+                        {['all', ...categories].map(c => (
+                            <button key={c} type="button" onClick={() => setCat(c)}
+                                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border ${cat === c ? 'bg-ink text-white border-ink' : 'bg-cream border-cream-3 text-muted'}`}>
+                                {c === 'all' ? 'الكل' : c}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <div className="overflow-y-auto p-4 grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {shown.map(p => {
+                        const isUsed = used.has(p.image);
+                        return (
+                            <button key={p.id} type="button" disabled={isUsed || busy !== null} onClick={() => choose(p)}
+                                title={p.title || ''}
+                                className={`relative aspect-square rounded-xl overflow-hidden bg-cream-2 transition ${isUsed ? 'opacity-35 cursor-not-allowed' : 'hover:ring-2 hover:ring-gold'}`}>
+                                <img src={`/storage/${p.image}`} alt="" loading="lazy" className="w-full h-full object-cover" />
+                                {isUsed && <span className="absolute inset-0 flex items-center justify-center text-white text-xs font-bold bg-black/40">✓ موجودة</span>}
+                                {busy === p.id && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-sm">⏳</span>}
+                            </button>
+                        );
+                    })}
+                    {shown.length === 0 && <p className="col-span-full text-center text-sm text-muted py-8">ما في صور بالمعرض</p>}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function ProductEdit({ product, categories, specFields, specTemplates, portfolioPhotos = [] }) {
     const isNew = !product;
     const imgRef = useRef(null);
     const vidRef = useRef(null);
     const galleryRef = useRef(null);
     const [gallery, setGallery] = useState(product?.images ?? []);
     const [dragIndex, setDragIndex] = useState(null);
+    const [picker, setPicker] = useState(null); // { index: number | null }
     const galleryOrderRef = useRef(gallery);
     galleryOrderRef.current = gallery;
 
@@ -434,6 +485,12 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                                                 className="absolute bottom-1 left-1 bg-white/90 hover:bg-white rounded-full w-6 h-6 text-xs flex items-center justify-center shadow">
                                                 ⭐
                                             </button>
+                                            {portfolioPhotos.length > 0 && (
+                                                <button type="button" onClick={() => setPicker({ index: i })} title="استبدال بصورة من المعرض"
+                                                    className="absolute bottom-1 right-1 bg-white/90 hover:bg-white rounded-full w-6 h-6 text-xs flex items-center justify-center shadow">
+                                                    🔄
+                                                </button>
+                                            )}
                                         </div>
                                     ))}
                                     {newGalleryPreviews.map((src, i) => (
@@ -443,6 +500,13 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                                                 className="absolute -top-1.5 -right-1.5 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center leading-none">✕</button>
                                         </div>
                                     ))}
+                                    {!isNew && portfolioPhotos.length > 0 && (gallery.length + newGalleryFiles.length) < MAX_GALLERY && (
+                                        <button type="button" onClick={() => setPicker({ index: null })}
+                                            className="w-20 h-20 flex flex-col items-center justify-center gap-0.5 border-2 border-dashed border-gold/40 rounded-xl text-gold hover:border-gold hover:bg-gold-pale transition-colors">
+                                            <span className="text-xl leading-none">🖼️</span>
+                                            <span className="text-[10px] font-bold">من المعرض</span>
+                                        </button>
+                                    )}
                                     {(gallery.length + newGalleryFiles.length) < MAX_GALLERY && (
                                         <label onClick={() => galleryRef.current.click()}
                                             className="w-20 h-20 flex flex-col items-center justify-center gap-0.5 border-2 border-dashed border-cream-3 rounded-xl cursor-pointer text-muted hover:border-gold hover:text-gold transition-colors">
@@ -456,6 +520,10 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                                     <p className="text-xs text-green-600 font-bold">✅ {newGalleryFiles.length} صورة جاهزة للرفع — رح تنحفظ لما تضغط "حفظ"</p>
                                 )}
                                 {errors.new_images && <p className="text-xs text-red-500 mt-1">{errors.new_images}</p>}
+                                {picker && product && (
+                                    <PortfolioPicker photos={portfolioPhotos} product={product} gallery={gallery}
+                                        index={picker.index} onClose={() => setPicker(null)} />
+                                )}
                             </div>
 
                             {/* فيديو المنتج */}

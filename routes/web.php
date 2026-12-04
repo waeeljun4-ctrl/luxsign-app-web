@@ -91,6 +91,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::delete('/products/{product}/image',    [ProductController::class, 'destroyImage']) ->name('products.destroyImage');
     Route::delete('/products/{product}/video',    [ProductController::class, 'destroyVideo']) ->name('products.destroyVideo');
     Route::post('/products/{product}/gallery/reorder',  [ProductController::class, 'reorderGallery'])->name('products.reorderGallery');
+    Route::post('/products/{product}/gallery/from-portfolio', [ProductController::class, 'galleryFromPortfolio'])->name('products.galleryFromPortfolio');
     Route::post('/products/{product}/gallery/{index}/cover', [ProductController::class, 'makeCover'])->name('products.makeCover');
     Route::delete('/products/{product}/gallery/{index}', [ProductController::class, 'destroyGalleryImage'])->name('products.destroyGalleryImage');
 

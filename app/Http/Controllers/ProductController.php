@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\PortfolioProject;
 use App\Models\Product;
 use App\Models\SpecTemplate;
 use App\Services\ImageCompressionService;
+use App\Support\MediaFiles;
 use App\Services\TranslationService;
 use App\Services\VideoCompressionService;
 use Illuminate\Http\Request;
@@ -47,7 +49,40 @@ class ProductController extends Controller
             'categories' => Category::active()->get(['id', 'name', 'icon']),
             'specFields' => $product->specFields,
             'specTemplates' => SpecTemplate::orderBy('name')->get(['id', 'name']),
+            'portfolioPhotos' => PortfolioProject::whereNotNull('image')->orderBy('sort_order')
+                ->get(['id', 'image', 'title', 'category', 'product_id']),
         ]);
+    }
+
+    /** Puts a portfolio photo into the gallery: replacing photo $index, or appended when no index is given. */
+    public function galleryFromPortfolio(Request $request, Product $product)
+    {
+        $data = $request->validate([
+            'portfolio_id' => 'required|exists:portfolio_projects,id',
+            'index'        => 'nullable|integer|min:0',
+        ]);
+        $path = PortfolioProject::findOrFail($data['portfolio_id'])->image;
+        abort_unless($path, 422);
+
+        $images = $product->images ?? [];
+        if (in_array($path, $images, true) || $path === $product->image) {
+            return back()->with('error', 'هاي الصورة موجودة بالمنتج من قبل');
+        }
+
+        $index = $data['index'] ?? null;
+        if ($index !== null && isset($images[$index])) {
+            $old = $images[$index];
+            $images[$index] = $path;
+            $product->update(['images' => $images]);
+            MediaFiles::deleteIfUnused($old);
+            return back()->with('success', 'تم استبدال الصورة ✅');
+        }
+
+        if (count($images) >= 10) {
+            return back()->with('error', 'المعرض فيه 10 صور — استبدل وحدة بدل ما تضيف');
+        }
+        $product->update(['images' => [...$images, $path]]);
+        return back()->with('success', 'تمت إضافة الصورة من المعرض ✅');
     }
 
     // A plain "60" is a legacy/simple preset size and stays an int; a
@@ -184,11 +219,11 @@ class ProductController extends Controller
         $data['qty_labels_en'] = $translator->translateArray($data['qty_labels'] ?? null, 'en');
 
         if ($request->hasFile('image')) {
-            if ($product->image) Storage::disk('public')->delete($product->image);
+            if ($product->image) MediaFiles::deleteIfUnused($product->image, $product->id);
             $data['image'] = $imageCompressor->compressAndStore($request->file('image'), 'products');
         }
         if ($request->hasFile('video')) {
-            if ($product->video) Storage::disk('public')->delete($product->video);
+            if ($product->video) MediaFiles::deleteIfUnused($product->video, $product->id);
             $data['video'] = $videoCompressor->compressAndStore($request->file('video'), 'products/videos');
         }
         if ($request->hasFile('new_images')) {
@@ -236,7 +271,7 @@ class ProductController extends Controller
     {
         $images = $product->images ?? [];
         if (isset($images[$index])) {
-            Storage::disk('public')->delete($images[$index]);
+            MediaFiles::deleteIfUnused($images[$index], $product->id);
             unset($images[$index]);
             $product->update(['images' => array_values($images)]);
         }
@@ -246,7 +281,7 @@ class ProductController extends Controller
     public function destroyImage(Product $product)
     {
         if ($product->image) {
-            Storage::disk('public')->delete($product->image);
+            MediaFiles::deleteIfUnused($product->image, $product->id);
             $product->update(['image' => null]);
         }
         return back()->with('success', 'تم حذف الصورة');
@@ -255,7 +290,7 @@ class ProductController extends Controller
     public function destroyVideo(Product $product)
     {
         if ($product->video) {
-            Storage::disk('public')->delete($product->video);
+            MediaFiles::deleteIfUnused($product->video, $product->id);
             $product->update(['video' => null]);
         }
         return back()->with('success', 'تم حذف الفيديو');
@@ -272,9 +307,9 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        if ($product->image) Storage::disk('public')->delete($product->image);
-        if ($product->video) Storage::disk('public')->delete($product->video);
-        foreach ($product->images ?? [] as $path) Storage::disk('public')->delete($path);
+        if ($product->image) MediaFiles::deleteIfUnused($product->image, $product->id);
+        if ($product->video) MediaFiles::deleteIfUnused($product->video, $product->id);
+        foreach ($product->images ?? [] as $path) MediaFiles::deleteIfUnused($path, $product->id);
         $product->delete();
         return back()->with('success', 'تم حذف المنتج');
     }
