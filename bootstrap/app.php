@@ -17,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
 
-        // Meta's first-party cookies are set by the pixel script in plain text.
-        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
+        // Meta/TikTok first-party cookies are set by their pixel scripts in plain text.
+        $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', 'ttclid']);
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureIsAdmin::class,

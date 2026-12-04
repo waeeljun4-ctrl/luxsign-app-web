@@ -50,4 +50,10 @@ return [
         'test_event_code' => env('META_TEST_EVENT_CODE'),
     ],
 
+    'tiktok' => [
+        'pixel_id'        => env('TIKTOK_PIXEL_ID'),
+        'access_token'    => env('TIKTOK_ACCESS_TOKEN'),
+        'test_event_code' => env('TIKTOK_TEST_EVENT_CODE'),
+    ],
+
 ];

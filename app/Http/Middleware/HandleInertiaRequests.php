@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'ziggy' => fn() => [...(new Ziggy)->toArray(), 'location' => $request->url()],
             'metaPixelId' => config('services.meta.pixel_id'),
+            'tiktokPixelId' => config('services.tiktok.pixel_id'),
             'siteSettings' => fn() => SiteSetting::current()->only([
                 'whatsapp_number', 'instagram_url', 'tiktok_url', 'facebook_url',
             ]),

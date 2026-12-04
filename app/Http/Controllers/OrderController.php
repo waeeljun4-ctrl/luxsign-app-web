@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\ImageCompressionService;
 use App\Services\MetaConversions;
+use App\Services\TikTokEvents;
 use App\Services\PhoneNumberService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -225,18 +226,24 @@ class OrderController extends Controller
         }
 
         $eventId = substr((string) $request->input('meta_event_id', ''), 0, 64) ?: 'order-'.$order->id;
-        app(MetaConversions::class)->send($request, 'Purchase', $eventId, url('/'), [
+        $purchase = [
             'value'        => (float) $order->total,
             'currency'     => 'ILS',
             'content_type' => 'product',
             'content_ids'  => collect($order->items)->pluck('product_id')->filter()->map(fn ($id) => (string) $id)->values()->all(),
             'num_items'    => (int) collect($order->items)->sum('qty'),
             'order_id'     => (string) $order->id,
-        ], array_filter([
+        ];
+        $externalId = MetaConversions::hash((string) $order->user_id);
+        app(MetaConversions::class)->send($request, 'Purchase', $eventId, url('/'), $purchase, array_filter([
             'ph'          => MetaConversions::hashPhone($order->customer_phone),
             'fn'          => MetaConversions::hash(explode(' ', trim($order->customer_name))[0] ?? null),
-            'external_id' => MetaConversions::hash((string) $order->user_id),
+            'external_id' => $externalId,
             'country'     => MetaConversions::hash('ps'),
+        ]));
+        app(TikTokEvents::class)->send($request, 'Purchase', $eventId, url('/'), $purchase, array_filter([
+            'phone'       => TikTokEvents::hashPhone($order->customer_phone),
+            'external_id' => $externalId,
         ]));
 
         return response()->json([

@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Services\MetaConversions;
+use App\Services\TikTokEvents;
 use Illuminate\Http\Request;
 
-/** Relays browser pixel events to the Conversions API with the same event_id. */
+/**
+ * Relays browser pixel events to the Meta Conversions API and the TikTok
+ * Events API, each with the browser event's event_id for deduplication.
+ */
 class MetaEventController extends Controller
 {
     private const EVENTS = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Lead', 'Contact'];
 
-    public function store(Request $request, MetaConversions $meta)
+    public function store(Request $request, MetaConversions $meta, TikTokEvents $tiktok)
     {
         $data = $request->validate([
             'event_name'  => 'required|in:'.implode(',', self::EVENTS),
@@ -26,9 +30,14 @@ class MetaEventController extends Controller
             'custom_data.num_items'    => 'nullable|integer',
         ]);
 
-        if (! $request->user()?->isAdmin()) {
-            $meta->send($request, $data['event_name'], $data['event_id'], $data['url'] ?? null, $data['custom_data'] ?? [],
-                array_filter(['external_id' => MetaConversions::hash($request->user()?->id ? (string) $request->user()->id : null)]));
+        $user = $request->user();
+        if (! $user?->isAdmin()) {
+            $externalId = MetaConversions::hash($user?->id ? (string) $user->id : null);
+            $params = $data['custom_data'] ?? [];
+            $url = $data['url'] ?? null;
+
+            $meta->send($request, $data['event_name'], $data['event_id'], $url, $params, array_filter(['external_id' => $externalId]));
+            $tiktok->send($request, $data['event_name'], $data['event_id'], $url, $params, array_filter(['external_id' => $externalId]));
         }
 
         return response()->noContent();

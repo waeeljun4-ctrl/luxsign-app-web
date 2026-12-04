@@ -23,12 +23,12 @@ class SecurityHeaders
         // allowance is needed anymore.
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
-            // connect.facebook.net / facebook.com: Meta Pixel (resources/js/meta.js)
-            "script-src 'self' https://connect.facebook.net",
+            // facebook.*: Meta Pixel, tiktok*: TikTok Pixel (resources/js/meta.js)
+            "script-src 'self' https://connect.facebook.net https://analytics.tiktok.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: blob: https://www.facebook.com",
-            "connect-src 'self' https://www.facebook.com https://connect.facebook.net",
+            "img-src 'self' data: blob: https://www.facebook.com https://analytics.tiktok.com",
+            "connect-src 'self' https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://analytics-ipv6.tiktokw.us",
             "frame-ancestors 'none'",
         ]));
 

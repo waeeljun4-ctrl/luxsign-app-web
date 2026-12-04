@@ -1,7 +1,7 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { route } from 'ziggy-js';
-import { initMeta, setTrackingAllowed, track } from './meta';
+import { initMeta, initTikTok, setTrackingAllowed, track } from './meta';
 import '../css/app.css';
 
 createInertiaApp({
@@ -14,6 +14,7 @@ createInertiaApp({
         window.route = (name, params, absolute) =>
             route(name, params, absolute, props.initialPage.props.ziggy);
         initMeta(props.initialPage.props.metaPixelId);
+        initTikTok(props.initialPage.props.tiktokPixelId);
         setTrackingAllowed(props.initialPage);
         // Fires on the first load and on every page change after it.
         router.on('navigate', (e) => {
