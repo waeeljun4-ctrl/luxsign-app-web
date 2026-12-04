@@ -622,6 +622,13 @@ function ProductPageContent({ product, related }) {
                             </div>
                         )}
 
+                        {product.is_custom && product.show_min_price && product.min_price > 0 && (
+                            <div className="bg-gradient-to-r from-ink to-ink-2 rounded-xl p-4">
+                                <p className="text-xs text-white/40 mb-1">{t('startingFrom')}</p>
+                                <p className="text-2xl font-black text-gold">{Number(product.min_price)}₪</p>
+                            </div>
+                        )}
+
                         {product.is_custom && (
                             <div className="bg-cream-2 dark:bg-ink rounded-xl p-3 text-xs text-muted leading-relaxed">
                                 {t('customOrderNote')}

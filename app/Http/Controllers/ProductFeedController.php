@@ -18,9 +18,10 @@ class ProductFeedController extends Controller
             Product::active()->with('category:id,name')->orderBy('sort_order')->get()
         );
 
+        // Custom-order products are included only when the admin set a "starts from" price.
         $items = $products
-            ->filter(fn (Product $p) => ! $p->is_custom && $p->image)
-            ->map(fn (Product $p) => $this->item($p, $this->startingPrice($p)))
+            ->filter(fn (Product $p) => $p->image && (! $p->is_custom || ($p->show_min_price && $p->min_price > 0)))
+            ->map(fn (Product $p) => $this->item($p, $p->is_custom ? (float) $p->min_price : $this->startingPrice($p)))
             ->filter()
             ->implode('');
 

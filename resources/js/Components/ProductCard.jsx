@@ -186,6 +186,12 @@ export default function ProductCard({ product }) {
                         {lowStock && <p className="text-[11px] font-bold text-orange-500 mt-0.5">{t('lowStockLabel')(product.stock_quantity)}</p>}
                     </div>
                 )}
+                {product.is_custom && product.show_min_price && product.min_price > 0 && (
+                    <div>
+                        <p className="text-xs text-muted">{t('startingFrom')}</p>
+                        <p className="text-base font-black text-ink dark:text-cream">{Number(product.min_price)}₪</p>
+                    </div>
+                )}
             </div>
         </div>
     );

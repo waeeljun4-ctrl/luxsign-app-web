@@ -583,6 +583,25 @@ export default function ProductEdit({ product, categories, specFields, specTempl
                                         هاد التصنيف للإدارة بس — الزبون ما بيشوفه إطلاقاً. المنتج بيظهر بدون سعر، والزبون يعبي المواصفات بدل هيك (قسم "🧩 مواصفات مخصصة" تحت، بعد ما تحفظ المنتج أول مرة)، وإنت بتسعّره يدوياً بعد ما توصلك الطلبية.
                                     </p>
                                 )}
+                                {data.is_custom && (
+                                    <div className="border border-cream-3 rounded-xl p-3 space-y-2">
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" checked={data.show_min_price}
+                                                onChange={e => setData('show_min_price', e.target.checked)}
+                                                className="accent-gold" />
+                                            <span className="text-sm font-bold text-ink">💰 إظهار سعر "يبدأ من" (اختياري)</span>
+                                        </label>
+                                        <p className="text-xs text-muted">
+                                            بيظهر للزبون على المنتج "يبدأ من ...₪"، وبيدخل المنتج كتالوج إعلانات فيسبوك وتيك توك بهاد السعر. حط أقل سعر حقيقي بتقدر تنفذ فيه. المنتج بيضل تفصيل وإنت بتسعّر كل طلب.
+                                        </p>
+                                        {data.show_min_price && (
+                                            <Input label="يبدأ من (₪)" type="number" min="1" step="0.01"
+                                                value={data.min_price}
+                                                onChange={e => setData('min_price', e.target.value)}
+                                                error={errors.min_price} placeholder="150" />
+                                        )}
+                                    </div>
+                                )}
                                 <label className="flex items-center gap-2 cursor-pointer pt-1">
                                     <input type="checkbox" checked={data.show_ref_images}
                                         onChange={e => setData('show_ref_images', e.target.checked)}
