@@ -41,6 +41,10 @@ Route::middleware('track')->group(function () {
     Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
 });
 
+// رابط "اكتب رأيك" الي بينبعت للزباين
+Route::get('/review', [\App\Http\Controllers\ReviewController::class, 'create'])->name('review.create');
+Route::post('/review', [\App\Http\Controllers\ReviewController::class, 'store'])->middleware('throttle:5,60')->name('review.store');
+
 // كتالوج المنتجات لإعلانات ميتا وتيك توك
 Route::get('/meta-feed.xml', [\App\Http\Controllers\ProductFeedController::class, 'meta'])->name('feed.meta');
 
@@ -142,6 +146,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Testimonials (آراء الزبائن)
     Route::get('/testimonials',                       [TestimonialController::class, 'index'])     ->name('testimonials.index');
     Route::post('/testimonials',                      [TestimonialController::class, 'store'])     ->name('testimonials.store');
+    // Registered before /testimonials/{testimonial} so "screenshots" isn't taken as a review id.
+    Route::post('/testimonials/screenshots',          [TestimonialController::class, 'storeScreenshots'])->name('testimonials.screenshots.store');
+    Route::post('/testimonials/screenshots/reorder',  [TestimonialController::class, 'reorderScreenshots'])->name('testimonials.screenshots.reorder');
+    Route::delete('/testimonials/screenshots/{reviewScreenshot}', [TestimonialController::class, 'destroyScreenshot'])->name('testimonials.screenshots.destroy');
     Route::post('/testimonials/{testimonial}',        [TestimonialController::class, 'update'])    ->name('testimonials.update');
     Route::delete('/testimonials/{testimonial}/image', [TestimonialController::class, 'destroyImage'])->name('testimonials.destroyImage');
     Route::delete('/testimonials/{testimonial}/video', [TestimonialController::class, 'destroyVideo'])->name('testimonials.destroyVideo');

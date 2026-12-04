@@ -7,6 +7,7 @@ use App\Models\DiscountCampaign;
 use App\Models\HeroSlide;
 use App\Models\PortfolioProject;
 use App\Models\Product;
+use App\Models\ReviewScreenshot;
 use App\Models\Testimonial;
 use Inertia\Inertia;
 
@@ -47,7 +48,8 @@ class StoreController extends Controller
     public function testimonials()
     {
         return Inertia::render('Testimonials', [
-            'reviews' => Testimonial::active()->get(),
+            'reviews'     => Testimonial::active()->get(),
+            'screenshots' => ReviewScreenshot::orderBy('sort_order')->get(['id', 'image']),
         ]);
     }
 

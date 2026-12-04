@@ -1,8 +1,10 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { Button, Modal, Input, Textarea, Select } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
+import BulkUpload from '../../Components/BulkUpload';
+import useDragOrder from '../../Components/useDragOrder';
 
 function ProjectForm({ open, onClose, project }) {
     const isEdit = !!project;
@@ -133,106 +135,13 @@ function ProjectForm({ open, onClose, project }) {
     );
 }
 
-function BulkUpload() {
-    const fileRef = useRef(null);
-    const [files, setFiles] = useState([]);
-    const [category, setCategory] = useState('');
-    const [progress, setProgress] = useState(null);
-
-    function pick(e) {
-        setFiles(prev => [...prev, ...Array.from(e.target.files || [])].slice(0, 40));
-        e.target.value = '';
-    }
-
-    function upload() {
-        if (!files.length) return;
-        setProgress(0);
-        router.post(route('admin.portfolio.storeMany'), { images: files, category }, {
-            forceFormData: true,
-            preserveScroll: true,
-            onProgress: p => setProgress(p.percentage ?? null),
-            onSuccess: () => { setFiles([]); setCategory(''); },
-            onFinish: () => setProgress(null),
-        });
-    }
-
-    return (
-        <div className="bg-white rounded-2xl border border-cream-3 p-4 mb-4">
-            <p className="font-black text-ink text-sm mb-1">📷 إضافة صور للمعرض</p>
-            <p className="text-xs text-muted mb-3">اختار صور كثير مرة وحدة (حتى 40). كل صورة بتصير عمل لحالها بالمعرض، وبتنضاف آخر المعرض.</p>
-            <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => fileRef.current.click()}
-                    className="bg-cream-2 border border-cream-3 text-ink text-sm font-bold px-4 py-2 rounded-xl hover:bg-gold-pale hover:border-gold hover:text-gold transition-colors">
-                    اختيار صور {files.length > 0 && `(${files.length})`}
-                </button>
-                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="الصنف (اختياري)"
-                    className="px-3 py-2 border border-cream-3 rounded-xl text-sm bg-cream outline-none focus:border-gold w-40" />
-                <button type="button" onClick={upload} disabled={!files.length || progress !== null}
-                    className="bg-ink text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-gold transition-colors disabled:opacity-40">
-                    {progress !== null ? `⏳ ${progress}%` : '⬆️ رفع'}
-                </button>
-                {files.length > 0 && progress === null && (
-                    <button type="button" onClick={() => setFiles([])} className="text-xs text-muted hover:text-red-500">إلغاء</button>
-                )}
-            </div>
-            <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={pick} />
-        </div>
-    );
-}
-
-// Pointer events (not HTML5 drag-and-drop) so dragging also works on phones.
-function useDragOrder(items, url) {
-    const [order, setOrder] = useState(items);
-    const [dragIndex, setDragIndex] = useState(null);
-    const orderRef = useRef(order);
-    orderRef.current = order;
-
-    useEffect(() => { setOrder(items); }, [items]);
-
-    useEffect(() => {
-        if (dragIndex === null) return;
-        let current = dragIndex;
-        let next = [...orderRef.current];
-        let moved = false;
-
-        function onMove(e) {
-            const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drag-index]');
-            if (!over) return;
-            const to = Number(over.dataset.dragIndex);
-            if (to === current) return;
-            next = [...next];
-            next.splice(to, 0, next.splice(current, 1)[0]);
-            current = to;
-            moved = true;
-            setOrder(next);
-            setDragIndex(to);
-        }
-
-        function onUp() {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            setDragIndex(null);
-            if (moved) router.post(url, { ids: next.map(p => p.id) }, { preserveScroll: true, preserveState: true });
-        }
-
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        return () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-        };
-    }, [dragIndex === null]);
-
-    return { order, dragIndex, startDrag: setDragIndex };
-}
-
 export default function Portfolio({ projects }) {
     const [formOpen, setFormOpen] = useState(false);
     const [editProject, setEditProject] = useState(null);
     const [importing, setImporting] = useState(false);
     const { delete: destroy } = useForm();
     const { confirmAction, dialog } = useConfirm();
-    const { order, dragIndex, startDrag } = useDragOrder(projects, route('admin.portfolio.reorder'));
+    const { order, dragIndex, dragProps } = useDragOrder(projects, route('admin.portfolio.reorder'));
 
     function handleDelete(p) {
         confirmAction(`حذف ${p.title ? `"${p.title}"` : 'هاي الصورة'} من المعرض؟ إذا الصورة موجودة بمنتج، رح تنحذف منه كمان.`,
@@ -260,7 +169,9 @@ export default function Portfolio({ projects }) {
                     </div>
                 </div>
 
-                <BulkUpload />
+                <BulkUpload url={route('admin.portfolio.storeMany')} withCategory
+                    title="📷 إضافة صور للمعرض"
+                    hint="اختار صور كثير مرة وحدة (حتى 40). كل صورة بتصير عمل لحالها بالمعرض، وبتنضاف آخر المعرض." />
 
                 {order.length === 0 ? (
                     <p className="text-center text-muted text-sm py-10 bg-white rounded-2xl border border-cream-3">
@@ -271,9 +182,7 @@ export default function Portfolio({ projects }) {
                         <p className="text-xs text-gold font-bold mb-2">✋ امسك أي صورة واسحبها لتغيّر مكانها — الترتيب بينحفظ لحاله، وهيك بتطلع بالمعرض</p>
                         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
                             {order.map((p, i) => (
-                                <div key={p.id} data-drag-index={i}
-                                    onPointerDown={e => { if (e.target.closest('button')) return; e.preventDefault(); startDrag(i); }}
-                                    style={{ touchAction: 'none' }}
+                                <div key={p.id} {...dragProps(i)}
                                     className={`relative aspect-square rounded-xl overflow-hidden bg-cream-2 select-none transition-transform ${dragIndex === i ? 'scale-105 z-10 ring-2 ring-gold shadow-lg cursor-grabbing' : 'cursor-grab'} ${p.is_active ? '' : 'opacity-40'}`}>
                                     {p.image
                                         ? <img src={`/storage/${p.image}`} alt={p.title || ''} draggable={false} className="w-full h-full object-cover pointer-events-none" />

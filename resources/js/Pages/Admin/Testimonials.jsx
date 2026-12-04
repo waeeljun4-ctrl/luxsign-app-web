@@ -3,6 +3,69 @@ import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { Button, Modal, Input, Textarea, Select } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
+import BulkUpload from '../../Components/BulkUpload';
+import useDragOrder from '../../Components/useDragOrder';
+
+function ReviewLinkBox({ link }) {
+    const [copied, setCopied] = useState(false);
+    const waText = `شكرًا لاختيارك LuxSign 141 🙏\nيسعدنا تكتبلنا رأيك بشغلنا من هون:\n${link}`;
+
+    function copy() {
+        navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    }
+
+    return (
+        <div className="bg-gold-pale border border-gold/30 rounded-2xl p-4 mb-4">
+            <p className="font-black text-ink text-sm mb-1">🔗 رابط "اكتب رأيك" للزباين</p>
+            <p className="text-xs text-muted mb-3">ابعته للزبون بعد ما يستلم. بيكتب اسمه وتقييمه ورأيه ويقدر يرفع صورة، والرأي بيظهر بالموقع فورًا، وإنت بتقدر تحذفه من هون بأي وقت.</p>
+            <div className="flex flex-wrap items-center gap-2">
+                <code dir="ltr" className="bg-white border border-cream-3 rounded-lg px-3 py-2 text-xs text-ink select-all">{link}</code>
+                <button type="button" onClick={copy}
+                    className="bg-ink text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-gold transition-colors">
+                    {copied ? '✓ تم النسخ' : '📋 نسخ'}
+                </button>
+                <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer"
+                    className="bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                    💬 ابعته بالواتساب
+                </a>
+            </div>
+        </div>
+    );
+}
+
+function ScreenshotsSection({ screenshots }) {
+    const { confirmAction, dialog } = useConfirm();
+    const { order, dragIndex, dragProps } = useDragOrder(screenshots, route('admin.testimonials.screenshots.reorder'));
+
+    function remove(s) {
+        confirmAction('حذف هاد السكرين شوت؟', (cb) => router.delete(route('admin.testimonials.screenshots.destroy', s.id), { ...cb, preserveScroll: true }));
+    }
+
+    return (
+        <div className="mb-6">
+            {dialog}
+            <BulkUpload url={route('admin.testimonials.screenshots.store')}
+                title="📱 سكرين شوت من المحادثات والصفحة"
+                hint="ارفع صور محادثات الزباين أو تعليقاتهم (حتى 40 مرة وحدة). غطّي أرقام وأسماء الزباين إذا مش موافقين." />
+            {order.length > 0 && (
+                <>
+                    <p className="text-xs text-gold font-bold mb-2">✋ اسحب الصورة لتغيّر ترتيبها · ✕ للحذف ({order.length} صورة)</p>
+                    <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 gap-2">
+                        {order.map((s, i) => (
+                            <div key={s.id} {...dragProps(i)}
+                                className={`relative aspect-[3/4] rounded-xl overflow-hidden bg-cream-2 select-none transition-transform ${dragIndex === i ? 'scale-105 z-10 ring-2 ring-gold shadow-lg cursor-grabbing' : 'cursor-grab'}`}>
+                                <img src={`/storage/${s.image}`} alt="" draggable={false} className="w-full h-full object-cover object-top pointer-events-none" />
+                                <span className="absolute top-1 right-1 bg-black/55 text-white text-[10px] font-bold rounded-md px-1.5 py-0.5">{i + 1}</span>
+                                <button type="button" onClick={() => remove(s)} title="حذف"
+                                    className="absolute top-1 left-1 w-7 h-7 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs flex items-center justify-center shadow">✕</button>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
 
 function TestimonialForm({ open, onClose, testimonial }) {
     const isEdit = !!testimonial;
@@ -142,7 +205,7 @@ function TestimonialForm({ open, onClose, testimonial }) {
     );
 }
 
-export default function Testimonials({ testimonials }) {
+export default function Testimonials({ testimonials, screenshots = [], reviewLink }) {
     const [formOpen, setFormOpen] = useState(false);
     const [editTestimonial, setEditTestimonial] = useState(null);
     const { delete: destroy } = useForm();
@@ -157,8 +220,11 @@ export default function Testimonials({ testimonials }) {
             <Head title="آراء الزبائن — الإدارة" />
             {dialog}
             <AdminLayout title="⭐ آراء الزبائن">
-                <div className="flex justify-between items-center mb-5">
-                    <p className="text-muted text-sm">{testimonials.length} رأي</p>
+                <ReviewLinkBox link={reviewLink} />
+                <ScreenshotsSection screenshots={screenshots} />
+
+                <div className="flex justify-between items-center mb-3">
+                    <p className="font-black text-ink text-sm">✍️ الآراء المكتوبة ({testimonials.length})</p>
                     <Button variant="gold" onClick={() => { setEditTestimonial(null); setFormOpen(true); }}>+ إضافة رأي</Button>
                 </div>
                 <div className="bg-white rounded-2xl border border-cream-3 overflow-hidden">
@@ -171,7 +237,11 @@ export default function Testimonials({ testimonials }) {
                                 {t.image ? <img src={`/storage/${t.image}`} alt={t.customer_name} className="w-full h-full object-cover" /> : t.customer_name?.[0]}
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-bold text-sm text-ink truncate">{t.customer_name} <span className="text-gold text-xs">{'★'.repeat(t.stars)}</span></p>
+                                <p className="font-bold text-sm text-ink truncate">
+                                    {t.customer_name} <span className="text-gold text-xs">{'★'.repeat(t.stars)}</span>
+                                    {t.from_customer && <span className="text-[10px] bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded-full mr-1.5">من الزبون</span>}
+                                </p>
+                                <p className="text-xs text-ink/70 mt-0.5 truncate">{t.text}</p>
                                 <p className="text-xs text-muted mt-0.5 truncate">
                                     {t.city && <>{t.city} · </>}ترتيب: {t.sort_order} · {t.is_active ? '✅ نشط' : '❌ مخفي'}
                                     {t.video && <span className="text-green-500 mr-1">· 🎬 فيديو</span>}
@@ -186,7 +256,7 @@ export default function Testimonials({ testimonials }) {
                         </div>
                     ))}
                 </div>
-                <TestimonialForm open={formOpen} onClose={() => { setFormOpen(false); setEditTestimonial(null); }} testimonial={editTestimonial} />
+                <TestimonialForm key={editTestimonial?.id ?? 'new'} open={formOpen} onClose={() => { setFormOpen(false); setEditTestimonial(null); }} testimonial={editTestimonial} />
             </AdminLayout>
         </>
     );

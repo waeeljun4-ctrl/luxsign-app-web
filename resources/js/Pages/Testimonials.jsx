@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import WhatsAppButton from '../Components/WhatsAppButton';
+import Lightbox from '../Components/Lightbox';
 import { WA_LINK, waMsg } from '../config';
 
 function Stars({ n }) {
@@ -12,9 +14,12 @@ function Stars({ n }) {
     );
 }
 
-export default function Testimonials({ reviews }) {
-    const { siteSettings } = usePage().props;
+export default function Testimonials({ reviews, screenshots = [] }) {
+    const { siteSettings, flash } = usePage().props;
     const waNumber = siteSettings?.whatsapp_number;
+    const [viewer, setViewer] = useState(null); // { items, index }
+    const move = (d) => setViewer(v => ({ ...v, index: (v.index + d + v.items.length) % v.items.length }));
+    const shots = screenshots.map(s => ({ image: s.image }));
 
     return (
         <>
@@ -44,39 +49,76 @@ export default function Testimonials({ reviews }) {
                 <p className="text-white/50 text-sm max-w-md mx-auto leading-relaxed">
                     ثقتكم هي أكبر جائزة نحصل عليها — كل كلمة شكر تزيدنا إصراراً على التميّز
                 </p>
+                <Link href="/review" className="inline-flex items-center gap-2 mt-6 bg-white text-ink font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-cream transition-colors">
+                    ✍️ اكتب رأيك
+                </Link>
             </div>
 
-            {/* Reviews grid */}
             <div className="max-w-5xl mx-auto px-3 py-10 font-cairo">
-                {reviews.length === 0 ? (
-                    <p className="text-center text-muted text-sm py-16">ما في آراء منشورة بعد</p>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {reviews.map(r => (
-                            <div key={r.id} className="bg-white rounded-2xl border border-cream-3 p-5 hover:shadow-md transition-shadow">
-                                <div className="flex items-start gap-3 mb-3">
-                                    <div className="w-10 h-10 bg-gradient-to-br from-ink to-gold rounded-xl overflow-hidden flex items-center justify-center font-black text-white shrink-0">
-                                        {r.image ? <img src={`/storage/${r.image}`} alt={r.customer_name} className="w-full h-full object-cover" /> : r.customer_name?.[0]}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="font-bold text-sm text-ink">{r.customer_name}</p>
-                                        {r.city && <p className="text-xs text-muted">📍 {r.city}</p>}
-                                    </div>
-                                </div>
-                                <Stars n={r.stars} />
-                                <p className="text-sm text-ink/80 leading-relaxed mt-2 mb-3">"{r.text}"</p>
-                                {r.video && (
-                                    <video src={`/storage/${r.video}`} controls className="w-full rounded-xl mb-3 bg-black" />
-                                )}
-                                {r.product_name && (
-                                    <span className="text-xs bg-gold-pale text-gold font-bold px-2 py-0.5 rounded-full">
-                                        {r.product_name}
-                                    </span>
-                                )}
-                            </div>
-                        ))}
+                {flash?.success && (
+                    <div className="mb-6 bg-green-50 border border-green-200 text-green-700 text-sm font-bold rounded-xl px-4 py-3 text-center">{flash.success}</div>
+                )}
+
+                {reviews.length === 0 && shots.length === 0 && (
+                    <div className="text-center py-16">
+                        <p className="text-muted text-sm mb-4">ما في آراء منشورة بعد — كن أول واحد!</p>
+                        <Link href="/review" className="inline-block bg-ink text-white font-bold text-sm px-5 py-2.5 rounded-xl hover:bg-gold transition-colors">✍️ اكتب رأيك</Link>
                     </div>
                 )}
+
+                {/* Written reviews */}
+                {reviews.length > 0 && (
+                    <section className="mb-12">
+                        <h2 className="text-lg font-black text-ink mb-4">✍️ شو حكوا زبائننا</h2>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {reviews.map(r => (
+                                <div key={r.id} className="bg-white rounded-2xl border border-cream-3 p-5 flex flex-col hover:shadow-md transition-shadow">
+                                    <div className="flex items-center justify-between gap-3 mb-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="w-10 h-10 bg-gradient-to-br from-ink to-gold rounded-full flex items-center justify-center font-black text-white shrink-0">
+                                                {r.customer_name?.[0]}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-sm text-ink truncate">{r.customer_name}</p>
+                                                {r.city && <p className="text-xs text-muted">📍 {r.city}</p>}
+                                            </div>
+                                        </div>
+                                        <Stars n={r.stars} />
+                                    </div>
+                                    <p className="text-sm text-ink/80 leading-relaxed flex-1">"{r.text}"</p>
+                                    {r.image && (
+                                        <button type="button" onClick={() => setViewer({ items: [{ image: r.image, title: r.customer_name }], index: 0 })}
+                                            className="mt-3 aspect-video rounded-xl overflow-hidden bg-cream-2">
+                                            <img src={`/storage/${r.image}`} alt="" loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                                        </button>
+                                    )}
+                                    {r.video && <video src={`/storage/${r.video}`} controls className="w-full rounded-xl mt-3 bg-black" />}
+                                    {r.product_name && (
+                                        <span className="self-start mt-3 text-xs bg-gold-pale text-gold font-bold px-2 py-0.5 rounded-full">{r.product_name}</span>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {/* Chat / page screenshots */}
+                {shots.length > 0 && (
+                    <section>
+                        <h2 className="text-lg font-black text-ink mb-1">💬 من محادثاتنا مع الزباين</h2>
+                        <p className="text-xs text-muted mb-4">صور حقيقية من الواتساب والصفحة — اكبس على أي صورة لتكبّرها</p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                            {shots.map((s, i) => (
+                                <button key={i} type="button" onClick={() => setViewer({ items: shots, index: i })}
+                                    className="aspect-[3/4] rounded-2xl overflow-hidden bg-cream-2 border border-cream-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                                    <img src={`/storage/${s.image}`} alt="" loading="lazy" className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500" />
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {viewer && <Lightbox items={viewer.items} index={viewer.index} onClose={() => setViewer(null)} onMove={move} />}
 
                 {/* CTA */}
                 <div className="mt-12 bg-gradient-to-r from-ink to-ink/90 rounded-2xl p-6 text-center">

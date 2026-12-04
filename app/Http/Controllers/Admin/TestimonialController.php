@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ReviewScreenshot;
 use App\Models\Testimonial;
 use App\Services\ImageCompressionService;
 use App\Services\TranslationService;
@@ -17,7 +18,43 @@ class TestimonialController extends Controller
     {
         return Inertia::render('Admin/Testimonials', [
             'testimonials' => Testimonial::orderBy('sort_order')->get(),
+            'screenshots'  => ReviewScreenshot::orderBy('sort_order')->get(['id', 'image', 'sort_order']),
+            'reviewLink'   => route('review.create'),
         ]);
+    }
+
+    public function storeScreenshots(Request $request, ImageCompressionService $imageCompressor)
+    {
+        $data = $request->validate([
+            'images'   => 'required|array|min:1|max:40',
+            'images.*' => 'image|max:10240',
+        ]);
+
+        $sort = (int) ReviewScreenshot::max('sort_order');
+        foreach ($request->file('images') as $file) {
+            ReviewScreenshot::create([
+                'image'      => $imageCompressor->compressAndStore($file, 'testimonials/screenshots'),
+                'sort_order' => ++$sort,
+            ]);
+        }
+
+        return back()->with('success', 'تمت إضافة '.count($data['images']).' سكرين شوت ✅');
+    }
+
+    public function reorderScreenshots(Request $request)
+    {
+        $ids = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer'])['ids'];
+        foreach (array_values($ids) as $i => $id) {
+            ReviewScreenshot::whereKey($id)->update(['sort_order' => $i + 1]);
+        }
+        return back();
+    }
+
+    public function destroyScreenshot(ReviewScreenshot $reviewScreenshot)
+    {
+        Storage::disk('public')->delete($reviewScreenshot->image);
+        $reviewScreenshot->delete();
+        return back()->with('success', 'تم حذف السكرين شوت');
     }
 
     private function validateFields(): array
@@ -61,6 +98,8 @@ class TestimonialController extends Controller
         $videoCompressor = app(VideoCompressionService::class);
         $translator = app(TranslationService::class);
         $data = $request->validate($this->validateFields());
+        // The form always posts image/video (null unless re-uploaded); only a real upload replaces them.
+        unset($data['image'], $data['video']);
 
         $data['text_he'] = $translator->translate($data['text'], 'he');
         $data['text_en'] = $translator->translate($data['text'], 'en');
