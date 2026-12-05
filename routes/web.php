@@ -34,12 +34,10 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // ── PUBLIC STORE ──
-Route::middleware('track')->group(function () {
-    Route::get('/',              [StoreController::class, 'index'])->name('home');
-    Route::get('/product/{product}', [StoreController::class, 'product'])->name('store.product');
-    Route::get('/portfolio',     [StoreController::class, 'portfolio'])->name('portfolio');
-    Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
-});
+Route::get('/',              [StoreController::class, 'index'])->name('home');
+Route::get('/product/{product}', [StoreController::class, 'product'])->name('store.product');
+Route::get('/portfolio',     [StoreController::class, 'portfolio'])->name('portfolio');
+Route::get('/testimonials',  [StoreController::class, 'testimonials'])->name('testimonials');
 
 // رابط "اكتب رأيك" الي بينبعت للزباين
 Route::get('/review', [\App\Http\Controllers\ReviewController::class, 'create'])->name('review.create');
@@ -235,5 +233,6 @@ Route::prefix('api')->group(function () {
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:20,1')->name('coupons.validate');
     Route::post('/meta-event', [\App\Http\Controllers\MetaEventController::class, 'store'])->middleware('throttle:120,1')->name('meta.event');
+    Route::post('/visit', [\App\Http\Controllers\VisitController::class, 'store'])->middleware('throttle:120,1')->name('visit.store');
     Route::get('/coupons/mine', [CouponController::class, 'myCoupons'])->name('coupons.mine');
 });

@@ -21,9 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['_fbp', '_fbc', '_ttp', 'ttclid']);
 
         $middleware->alias([
-            'admin' => \App\Http\Middleware\EnsureIsAdmin::class,
-            'track' => \App\Http\Middleware\TrackVisit::class,
-        ]);
+            'admin' => \App\Http\Middleware\EnsureIsAdmin::class,        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

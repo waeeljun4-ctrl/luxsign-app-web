@@ -2,6 +2,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { route } from 'ziggy-js';
 import { initMeta, initTikTok, setTrackingAllowed, track } from './meta';
+import { recordVisit } from './visits';
 import '../css/app.css';
 
 createInertiaApp({
@@ -20,6 +21,7 @@ createInertiaApp({
         router.on('navigate', (e) => {
             setTrackingAllowed(e.detail.page);
             track('PageView');
+            recordVisit(e.detail.page);
         });
         createRoot(el).render(<App {...props} />);
     },
