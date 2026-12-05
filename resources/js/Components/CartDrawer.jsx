@@ -5,6 +5,7 @@ import { useCart } from './CartContext';
 import { useLocale } from './LocaleContext';
 import { Button, Toast } from './UI';
 import { track, newEventId } from '../meta';
+import { WA_LINK } from '../config';
 
 export default function CartDrawer() {
     const { items, pricedItems, customItems, removeItem, clear, total, count, open, setOpen } = useCart();
@@ -133,7 +134,7 @@ export default function CartDrawer() {
         const number = siteSettings?.whatsapp_number;
         if (!number) return;
         track('Lead', metaCart(total));
-        window.open('https://wa.me/' + number + '?text=' + encodeURIComponent(msg), '_blank');
+        window.open(WA_LINK(msg, number), '_blank');
     }
 
     return (

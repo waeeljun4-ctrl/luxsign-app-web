@@ -5,6 +5,7 @@ import { Button, Modal, Input, Textarea, Select } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
 import BulkUpload from '../../Components/BulkUpload';
 import useDragOrder from '../../Components/useDragOrder';
+import { WA_LINK } from '../../config';
 
 function ReviewLinkBox({ link }) {
     const [copied, setCopied] = useState(false);
@@ -24,7 +25,7 @@ function ReviewLinkBox({ link }) {
                     className="bg-ink text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-gold transition-colors">
                     {copied ? '✓ تم النسخ' : '📋 نسخ'}
                 </button>
-                <a href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noreferrer"
+                <a href={WA_LINK(waText)} target="_blank" rel="noreferrer"
                     className="bg-green-500 text-white text-xs font-bold px-3 py-2 rounded-lg hover:bg-green-600 transition-colors">
                     💬 ابعته بالواتساب
                 </a>

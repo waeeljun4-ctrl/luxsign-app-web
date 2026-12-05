@@ -4,6 +4,7 @@ import axios from 'axios';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { Modal, StatusBadge, Toast } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
+import { WA_LINK } from '../../config';
 
 const STATUSES = [
     { value: 'pending',     label: 'جديد' },
@@ -27,7 +28,7 @@ function orderWaLink(order) {
         return `• ${item.name}${priceText}${specsText}`;
     }).join('\n');
     const msg = `مرحبا ${order.customer_name} 👋\nمعك متجر LuxSign بخصوص طلبيتك #${order.id}:\n${lines}\n\nنتواصل معك لتأكيد التفاصيل 🙏`;
-    return `https://wa.me/${order.customer_phone}?text=${encodeURIComponent(msg)}`;
+    return WA_LINK(msg, order.customer_phone);
 }
 
 function OrderDetail({ order, open, onClose }) {

@@ -89,9 +89,18 @@ class StoreController extends Controller
 
         $related = DiscountCampaign::applyToProducts($related);
 
+        // Server-rendered link-preview tags (WhatsApp/Facebook don't run JS), see app.blade.php.
+        $description = trim($product->description ?: ($product->category?->name ? $product->category->name.' — LuxSign 141' : 'LuxSign 141'));
+
         return Inertia::render('Store/Product', [
             'product' => $productCollection->first(),
             'related' => $related,
-        ]);
+        ])->withViewData(['meta' => [
+            'title'       => $product->name.' | LuxSign 141',
+            'description' => mb_substr($description, 0, 200),
+            'image'       => $product->image ? url('/storage/'.$product->image) : null,
+            'url'         => url('/product/'.$product->id),
+            'type'        => 'product',
+        ]]);
     }
 }
