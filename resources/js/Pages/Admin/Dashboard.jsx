@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { StatusBadge } from '../../Components/UI';
@@ -64,29 +65,86 @@ function RecentVisits({ visits }) {
     );
 }
 
+function PeriodSummary({ period }) {
+    const totalSources = period.sources.reduce((s, x) => s + Number(x.visitors), 0) || 1;
+    const maxPage = Math.max(1, ...period.pages.map(p => Number(p.visitors)));
+
+    return (
+        <div className="bg-white rounded-2xl border-2 border-ink p-4 mb-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                <p className="font-black text-ink">📊 ملخص {period.label}</p>
+                <p className="text-xs text-muted"><b className="text-ink">{period.visitors}</b> زائر · <b className="text-ink">{period.views}</b> مشاهدة صفحة</p>
+            </div>
+            {period.visitors === 0 ? (
+                <p className="text-sm text-muted text-center py-6">ما في زيارات بهاي الفترة</p>
+            ) : (
+                <div className="grid lg:grid-cols-2 gap-6">
+                    <div>
+                        <p className="text-xs font-bold text-muted mb-2">👀 وين أكثر زيارات</p>
+                        {period.pages.map((p, i) => (
+                            <div key={i} className="py-1.5">
+                                <div className="flex items-center justify-between gap-2 text-sm mb-1">
+                                    <span className="font-bold text-ink truncate">{pageLabel(p)}</span>
+                                    <span className="text-xs text-muted shrink-0">{p.visitors} زائر · {p.views} مشاهدة</span>
+                                </div>
+                                <div className="h-1.5 bg-cream-2 rounded-full overflow-hidden">
+                                    <div className="h-full bg-ink rounded-full" style={{ width: `${(Number(p.visitors) / maxPage) * 100}%` }} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div>
+                        <p className="text-xs font-bold text-muted mb-2">📍 من وين إجو</p>
+                        {period.sources.map(s => {
+                            const pct = Math.round((Number(s.visitors) / totalSources) * 100);
+                            return (
+                                <div key={s.source} className="py-1.5">
+                                    <div className="flex items-center justify-between text-sm mb-1">
+                                        <span className="font-bold text-ink">{SOURCE_LABELS[s.source] || s.source}</span>
+                                        <span className="text-xs text-muted">{s.visitors} · {pct}%</span>
+                                    </div>
+                                    <div className="h-1.5 bg-cream-2 rounded-full overflow-hidden">
+                                        <div className="h-full bg-gold rounded-full" style={{ width: `${pct}%` }} />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 function VisitorsSection({ visitors }) {
+    const [selected, setSelected] = useState('today');
     const max = Math.max(1, ...visitors.series.map(d => d.visitors));
-    const cards = [
-        { label: 'زوار اليوم', value: visitors.today, sub: `${visitors.today_views} مشاهدة صفحة`, strong: true },
-        { label: 'أمس', value: visitors.yesterday },
-        { label: 'آخر 7 أيام', value: visitors.last_7 },
-        { label: 'آخر 30 يوم', value: visitors.last_30 },
-    ];
-    const totalSources = visitors.sources.reduce((s, x) => s + Number(x.visitors), 0) || 1;
+    const { periods } = visitors;
+    const subs = {
+        today: `${periods.today.views} مشاهدة صفحة`,
+        this_month: `${visitors.last_month_name}: ${visitors.last_month}`,
+    };
 
     return (
         <div className="mb-8">
-            <h2 className="font-black text-ink mb-3">👥 زوار الموقع</h2>
+            <h2 className="font-black text-ink mb-1">👥 زوار الموقع</h2>
+            <p className="text-xs text-muted mb-3">اكبس على أي مربع لتشوف ملخصه: وين أكثر زيارات ومن وين إجو</p>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-                {cards.map(c => (
-                    <div key={c.label} className={`rounded-2xl p-5 flex flex-col gap-1 ${c.strong ? 'bg-ink' : 'bg-white border border-cream-3'}`}>
-                        <p className={`text-3xl font-black ${c.strong ? 'text-white' : 'text-ink'}`}>{c.value}</p>
-                        <p className={`text-xs font-bold ${c.strong ? 'text-white/80' : 'text-muted'}`}>{c.label}</p>
-                        {c.sub && <p className="text-[11px] text-white/60">{c.sub}</p>}
-                    </div>
-                ))}
+                {Object.entries(periods).map(([key, p]) => {
+                    const active = selected === key;
+                    return (
+                        <button key={key} type="button" onClick={() => setSelected(key)} aria-pressed={active}
+                            className={`text-start rounded-2xl p-5 flex flex-col gap-1 transition-all ${active ? 'bg-ink shadow-lg' : 'bg-white border border-cream-3 hover:border-ink hover:-translate-y-0.5'}`}>
+                            <p className={`text-3xl font-black ${active ? 'text-white' : 'text-ink'}`}>{p.visitors}</p>
+                            <p className={`text-xs font-bold ${active ? 'text-white/80' : 'text-muted'}`}>{key === 'today' ? 'زوار اليوم' : `زوار ${p.label}`}</p>
+                            {subs[key] && <p className={`text-[11px] ${active ? 'text-white/60' : 'text-muted'}`}>{subs[key]}</p>}
+                        </button>
+                    );
+                })}
             </div>
+
+            <PeriodSummary period={periods[selected]} />
 
             <div className="bg-white rounded-2xl border border-cream-3 p-4 mb-4">
                 <p className="text-xs font-bold text-muted mb-3">الزوار يوميًا — آخر 30 يوم</p>
@@ -113,39 +171,6 @@ function VisitorsSection({ visitors }) {
             </div>
 
             <RecentVisits visits={visitors.recent} />
-
-            <div className="grid lg:grid-cols-2 gap-4">
-                <div className="bg-white rounded-2xl border border-cream-3 p-4">
-                    <p className="text-xs font-bold text-muted mb-3">👀 أكثر المنتجات مشاهدة (30 يوم)</p>
-                    {visitors.top_products.length === 0
-                        ? <p className="text-sm text-muted text-center py-4">لا توجد بيانات بعد</p>
-                        : visitors.top_products.map((p, i) => (
-                            <div key={i} className="flex items-center justify-between py-1.5 text-sm">
-                                <span className="font-bold text-ink truncate">{p.name}</span>
-                                <span className="text-xs bg-gold-pale text-gold font-bold px-2 py-0.5 rounded-full shrink-0">{p.visitors} زائر</span>
-                            </div>
-                        ))}
-                </div>
-                <div className="bg-white rounded-2xl border border-cream-3 p-4">
-                    <p className="text-xs font-bold text-muted mb-3">📍 من وين إجو الزوار (30 يوم)</p>
-                    {visitors.sources.length === 0
-                        ? <p className="text-sm text-muted text-center py-4">لا توجد بيانات بعد</p>
-                        : visitors.sources.map(s => {
-                            const pct = Math.round((Number(s.visitors) / totalSources) * 100);
-                            return (
-                                <div key={s.source} className="py-1.5">
-                                    <div className="flex items-center justify-between text-sm mb-1">
-                                        <span className="font-bold text-ink">{SOURCE_LABELS[s.source] || s.source}</span>
-                                        <span className="text-xs text-muted">{s.visitors} · {pct}%</span>
-                                    </div>
-                                    <div className="h-1.5 bg-cream-2 rounded-full overflow-hidden">
-                                        <div className="h-full bg-gold rounded-full" style={{ width: `${pct}%` }} />
-                                    </div>
-                                </div>
-                            );
-                        })}
-                </div>
-            </div>
         </div>
     );
 }

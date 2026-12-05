@@ -61,39 +61,53 @@ class DashboardController extends Controller
             ];
         }
 
-        $sum = fn (int $days) => collect($series)->slice(-$days)->sum('visitors');
-        $visitorKey = "CONCAT(visited_on, visitor_hash)";
+        $monthStart = $today->copy()->startOfMonth();
+        $lastMonthStart = $monthStart->copy()->subMonthNoOverflow();
+        $yesterday = $today->copy()->subDay();
 
-        $topProducts = DB::table('site_visits')
-            ->join('products', 'products.id', '=', 'site_visits.product_id')
-            ->where('visited_on', '>=', $from)
-            ->groupBy('products.id', 'products.name')
-            ->selectRaw("products.name, COUNT(DISTINCT $visitorKey) AS visitors")
-            ->orderByDesc('visitors')
-            ->limit(5)
-            ->get();
-
-        $sources = DB::table('site_visits')
-            ->where('visited_on', '>=', $from)
-            ->whereNotNull('source')
-            ->groupBy('source')
-            ->selectRaw("source, COUNT(DISTINCT $visitorKey) AS visitors")
-            ->orderByDesc('visitors')
-            ->get();
-        $direct = max(0, $sum(30) - (int) $sources->sum('visitors'));
-        if ($direct > 0) $sources->push((object) ['source' => 'direct', 'visitors' => $direct]);
+        // Each dashboard card is clickable and opens this summary for its period.
+        $periods = [
+            'today'      => ['label' => 'اليوم', ...$this->periodSummary($today, $today)],
+            'yesterday'  => ['label' => 'أمس', ...$this->periodSummary($yesterday, $yesterday)],
+            'last_7'     => ['label' => 'آخر 7 أيام', ...$this->periodSummary($today->copy()->subDays(6), $today)],
+            'this_month' => ['label' => 'شهر '.$today->copy()->locale('ar')->translatedFormat('F'), ...$this->periodSummary($monthStart, $today)],
+        ];
 
         return [
-            'recent'       => $this->todayVisits($today->toDateString()),
-            'today'        => end($series)['visitors'],
-            'today_views'  => end($series)['views'],
-            'yesterday'    => $series[28]['visitors'],
-            'last_7'       => $sum(7),
-            'last_30'      => $sum(30),
-            'series'       => $series,
-            'top_products' => $topProducts,
-            'sources'      => $sources->sortByDesc('visitors')->values(),
+            'periods'         => $periods,
+            'last_month'      => $this->periodSummary($lastMonthStart, $lastMonthStart->copy()->endOfMonth(), false)['visitors'],
+            'last_month_name' => $lastMonthStart->copy()->locale('ar')->translatedFormat('F'),
+            'recent'          => $this->todayVisits($today->toDateString()),
+            'series'          => $series,
         ];
+    }
+
+    /** Visitors (one per device per day, summed over days), views, top pages and traffic sources for a date range. */
+    private function periodSummary($start, $end, bool $details = true): array
+    {
+        $visitorKey = 'CONCAT(visited_on, visitor_hash)';
+        $range = fn () => DB::table('site_visits')->whereBetween('visited_on', [$start->toDateString(), $end->toDateString()]);
+
+        $totals = $range()->selectRaw("COUNT(DISTINCT $visitorKey) AS visitors, COUNT(*) AS views")->first();
+        $summary = ['visitors' => (int) $totals->visitors, 'views' => (int) $totals->views];
+        if (! $details) return $summary;
+
+        $summary['pages'] = $range()
+            ->leftJoin('products', 'products.id', '=', 'site_visits.product_id')
+            ->groupBy('site_visits.path', 'products.name')
+            ->selectRaw("site_visits.path, products.name AS product, COUNT(DISTINCT $visitorKey) AS visitors, COUNT(*) AS views")
+            ->orderByDesc('visitors')->orderByDesc('views')
+            ->limit(8)->get();
+
+        $sources = $range()->whereNotNull('source')
+            ->groupBy('source')
+            ->selectRaw("source, COUNT(DISTINCT $visitorKey) AS visitors")
+            ->orderByDesc('visitors')->get();
+        $direct = max(0, $summary['visitors'] - (int) $sources->sum('visitors'));
+        if ($direct > 0) $sources->push((object) ['source' => 'direct', 'visitors' => $direct]);
+        $summary['sources'] = $sources->sortByDesc('visitors')->values();
+
+        return $summary;
     }
 
     private function todayVisits(string $date): array
