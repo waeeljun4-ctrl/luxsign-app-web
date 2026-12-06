@@ -31,6 +31,7 @@ class DashboardController extends Controller
                 'in_progress' => $orders->where('status', 'in_progress')->count(),
                 'delivered'   => $orders->where('status', 'delivered')->count(),
                 'today_total' => (float) $orders->where('created_at', '>=', now()->startOfDay())->sum('total'),
+                'abandoned_carts' => \App\Models\AbandonedCart::where('status', 'open')->count(),
             ],
             'recent_orders' => $orders->take(10)->values(),
             'top_products'  => $topProducts,

@@ -182,7 +182,7 @@ export default function Dashboard({ stats, recent_orders, top_products, visitors
             <AdminLayout title="📊 لوحة التحكم">
 
                 {/* إحصائيات */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
                     <StatCard
                         icon="🆕" label="طلبات جديدة"
                         value={stats.pending}
@@ -199,6 +199,10 @@ export default function Dashboard({ stats, recent_orders, top_products, visitors
                         icon="💰" label="مبيعات اليوم"
                         value={`${stats.today_total}₪`}
                         color="text-gold" bg="bg-gold-pale" href="/admin/orders" />
+                    <StatCard
+                        icon="🧺" label="سلات ما كمّلت"
+                        value={stats.abandoned_carts}
+                        color="text-orange-700" bg="bg-orange-50" href="/admin/abandoned-carts" />
                 </div>
 
                 <VisitorsSection visitors={visitors} />
