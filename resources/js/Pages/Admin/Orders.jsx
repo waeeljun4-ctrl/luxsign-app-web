@@ -4,7 +4,7 @@ import axios from 'axios';
 import AdminLayout from '../../Layouts/AdminLayout';
 import { Modal, StatusBadge, Toast } from '../../Components/UI';
 import { useConfirm } from '../../Components/useConfirm';
-import { WA_LINK } from '../../config';
+import { WA_LINK, WA_LINK_ALT, waPhones } from '../../config';
 
 const STATUSES = [
     { value: 'pending',     label: 'جديد' },
@@ -19,7 +19,7 @@ const STATUSES = [
 // with its specs and price (or "قيد التسعير" for custom items still
 // waiting on a quote) — so clicking the customer's number is enough to
 // start the conversation with everything they entered already in view.
-function orderWaLink(order) {
+function orderWaLink(order, alt = false) {
     const lines = (order.items || []).map(item => {
         const specsText = item.specs?.length
             ? '\n   ' + item.specs.map(s => `${s.label}: ${s.value}`).join('، ')
@@ -28,7 +28,7 @@ function orderWaLink(order) {
         return `• ${item.name}${priceText}${specsText}`;
     }).join('\n');
     const msg = `مرحبا ${order.customer_name} 👋\nمعك متجر LuxSign بخصوص طلبيتك #${order.id}:\n${lines}\n\nنتواصل معك لتأكيد التفاصيل 🙏`;
-    return WA_LINK(msg, order.customer_phone);
+    return alt ? WA_LINK_ALT(msg, order.customer_phone) : WA_LINK(msg, order.customer_phone);
 }
 
 function OrderDetail({ order, open, onClose }) {
@@ -87,10 +87,18 @@ function OrderDetail({ order, open, onClose }) {
                     <div className="flex justify-between"><span className="text-sm text-muted">الاسم</span><span className="font-bold text-sm">{order.customer_name}</span></div>
                     <div className="flex justify-between">
                         <span className="text-sm text-muted">الواتساب</span>
-                        <a href={orderWaLink(order)} target="_blank" rel="noreferrer"
-                            className="font-bold text-sm text-green-600 hover:underline flex items-center gap-1">
-                            💬 {order.customer_phone}
-                        </a>
+                        <div className="flex flex-col items-end gap-1">
+                            <a href={orderWaLink(order)} target="_blank" rel="noreferrer"
+                                className="font-bold text-sm text-green-600 hover:underline flex items-center gap-1">
+                                💬 {order.customer_phone}
+                            </a>
+                            {waPhones(order.customer_phone)[1] && (
+                                <a href={orderWaLink(order, true)} target="_blank" rel="noreferrer"
+                                    className="text-[11px] text-muted hover:text-green-600 hover:underline">
+                                    ما فتح؟ جرّب ‎+{waPhones(order.customer_phone)[1].slice(0, 3)}
+                                </a>
+                            )}
+                        </div>
                     </div>
                     {order.address && (
                         <div className="flex justify-between">
