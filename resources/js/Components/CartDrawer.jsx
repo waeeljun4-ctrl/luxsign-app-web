@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { useCart } from './CartContext';
@@ -6,6 +6,18 @@ import { useLocale } from './LocaleContext';
 import { Button, Toast } from './UI';
 import { track, newEventId } from '../meta';
 import { WA_LINK } from '../config';
+import { visitorId } from '../visits';
+
+const snapshotItems = (items) => items.map(i => ({
+    name: i.name, qty: i.qty, price: i.price ?? null, product_id: i.productId ?? null,
+    is_custom: !!i.isCustom, specs: (i.specs || []).map(s => ({ label: String(s.label ?? ''), value: String(s.value ?? '') })),
+}));
+
+// Reports the cart to the server (Admin → سلات ما كمّلت) so carts that were
+// filled but never sent can be followed up. done = 'ordered' | 'whatsapp'.
+function sendCartSnapshot(payload) {
+    return axios.post('/api/cart-snapshot', { vid: visitorId(), ...payload }).catch(() => {});
+}
 
 export default function CartDrawer() {
     const { items, pricedItems, customItems, removeItem, clear, total, count, open, setOpen } = useCart();
@@ -34,6 +46,39 @@ export default function CartDrawer() {
     useEffect(() => {
         if (open && items.length) track('InitiateCheckout', metaCart(total));
     }, [open]);
+
+    // Save the cart (and the name/phone as soon as they're typed, even if the
+    // customer never presses send). Debounced so typing doesn't spam requests.
+    const lastSnapshot = useRef(null);
+    const isAdmin = auth?.user?.role === 'admin';
+    const snapshotPayload = () => ({
+        items: snapshotItems(items),
+        total,
+        name: form.name.trim() || null,
+        phone: form.phone.replace(/\D/g, '').length >= 9 ? form.phone.trim() : null,
+    });
+    useEffect(() => {
+        if (isAdmin) return;
+        const payload = snapshotPayload();
+        const sig = JSON.stringify(payload);
+        if (sig === lastSnapshot.current) return;
+        // Nothing saved yet and nothing in the cart: nothing to report.
+        if (lastSnapshot.current === null && !items.length) return;
+        const timer = setTimeout(() => {
+            if (sig === lastSnapshot.current) return; // already finished (sent) meanwhile
+            lastSnapshot.current = sig;
+            sendCartSnapshot(payload);
+        }, 1500);
+        return () => clearTimeout(timer);
+    }, [items, total, form.name, form.phone, isAdmin]);
+
+    // The customer completed the cart: mark it so it leaves the follow-up list,
+    // and stop a pending snapshot from re-opening it.
+    function finishCartSnapshot(done) {
+        if (isAdmin) return;
+        lastSnapshot.current = JSON.stringify(snapshotPayload());
+        sendCartSnapshot({ items: [], done });
+    }
 
     useEffect(() => {
         if (!auth?.user || !open) return;
@@ -106,6 +151,7 @@ export default function CartDrawer() {
             const { data } = await axios.post('/api/orders', payload, { headers: { 'Content-Type': 'multipart/form-data' } });
             // The server sends this Purchase too (with the same id), so the browser copy skips the relay.
             track('Purchase', metaCart(data.order?.total ?? finalTotal), { eventId: metaEventId, server: false });
+            finishCartSnapshot('ordered');
             if (data.account_created) {
                 showToast(`${t('successOrder')} — ${t('accountCreatedNote')}`, 7000);
             } else {
@@ -134,6 +180,7 @@ export default function CartDrawer() {
         const number = siteSettings?.whatsapp_number;
         if (!number) return;
         track('Lead', metaCart(total));
+        finishCartSnapshot('whatsapp');
         window.open(WA_LINK(msg, number), '_blank');
     }
 
@@ -235,6 +282,9 @@ export default function CartDrawer() {
                 {items.length > 0 && (
                     <div className="px-4 pb-5 pt-3 border-t border-cream-3 dark:border-white/10 shrink-0 space-y-3">
                         {/* Customer info */}
+                        <p className="text-xs font-bold text-gold bg-gold-pale rounded-lg px-3 py-2 leading-relaxed">
+                            {t('saveCartHint')}
+                        </p>
                         <div className="grid grid-cols-2 gap-2">
                             <input
                                 className="px-3 py-2 border-2 border-cream-3 dark:border-white/10 focus:border-gold rounded-lg text-sm font-cairo text-ink dark:text-cream bg-cream dark:bg-ink outline-none"

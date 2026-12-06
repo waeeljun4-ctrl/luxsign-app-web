@@ -60,6 +60,7 @@ const ar = {
 
     cartTitle: 'سلة الطلبات',
     cartEmpty: 'سلتك فارغة',
+    saveCartHint: '💾 اكتب اسمك ورقمك ونحفظلك السلة، ونبعتلك السعر النهائي على الواتساب',
     namePlaceholder: 'اسمك',
     phonePlaceholder: 'واتساب',
     addressPlaceholder: '📍 العنوان — المدينة / القرية / الحي',
@@ -179,6 +180,7 @@ const he = {
 
     cartTitle: 'סל ההזמנות',
     cartEmpty: 'הסל שלך ריק',
+    saveCartHint: '💾 השאירו שם ומספר ונשמור לכם את הסל, ונשלח את המחיר הסופי בוואטסאפ',
     namePlaceholder: 'שם',
     phonePlaceholder: 'וואטסאפ',
     addressPlaceholder: '📍 כתובת — עיר / כפר / שכונה',

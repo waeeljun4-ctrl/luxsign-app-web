@@ -153,8 +153,13 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::delete('/testimonials/{testimonial}/video', [TestimonialController::class, 'destroyVideo'])->name('testimonials.destroyVideo');
     Route::delete('/testimonials/{testimonial}',      [TestimonialController::class, 'destroy'])   ->name('testimonials.destroy');
 
+    // Carts customers filled but never sent
+    Route::get('/abandoned-carts', [\App\Http\Controllers\Admin\AbandonedCartController::class, 'index'])->name('abandonedCarts.index');
+    Route::post('/abandoned-carts/{abandonedCart}/contacted', [\App\Http\Controllers\Admin\AbandonedCartController::class, 'contacted'])->name('abandonedCarts.contacted');
+    Route::delete('/abandoned-carts/{abandonedCart}', [\App\Http\Controllers\Admin\AbandonedCartController::class, 'destroy'])->name('abandonedCarts.destroy');
+
     // Orders
-    Route::get('/orders',                 [OrderController::class, 'index'])         ->name('orders.index');
+    Route::get('/orders',                [OrderController::class, 'index'])         ->name('orders.index');
     Route::put('/orders/{order}',         [OrderController::class, 'update'])        ->name('orders.update');
     Route::put('/orders/{order}/items/{index}', [OrderController::class, 'updateItem'])->name('orders.updateItem');
     Route::delete('/orders/{order}',      [OrderController::class, 'destroy'])       ->name('orders.destroy');
@@ -233,6 +238,7 @@ Route::prefix('api')->group(function () {
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:20,1')->name('coupons.validate');
     Route::post('/meta-event', [\App\Http\Controllers\MetaEventController::class, 'store'])->middleware('throttle:120,1')->name('meta.event');
-    Route::post('/visit', [\App\Http\Controllers\VisitController::class, 'store'])->middleware('throttle:120,1')->name('visit.store');
+    Route::post('/cart-snapshot', [\App\Http\Controllers\CartSnapshotController::class, 'store'])->middleware('throttle:60,1')->name('cart.snapshot');
+    Route::post('/visit',[\App\Http\Controllers\VisitController::class, 'store'])->middleware('throttle:120,1')->name('visit.store');
     Route::get('/coupons/mine', [CouponController::class, 'myCoupons'])->name('coupons.mine');
 });

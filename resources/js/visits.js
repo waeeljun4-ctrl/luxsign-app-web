@@ -6,7 +6,7 @@ import axios from 'axios';
 const TRACKED = /^\/(product\/\d+|portfolio|testimonials)?$/;
 let firstPage = true;
 
-function visitorId() {
+export function visitorId() {
     try {
         let id = localStorage.getItem('lx_vid');
         if (!id) {

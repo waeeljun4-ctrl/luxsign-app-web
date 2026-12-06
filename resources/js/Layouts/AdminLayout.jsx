@@ -19,6 +19,7 @@ const navItems = [
     { href: '/admin/ledger',       label: 'دفتر الحسابات', icon: '📒' },
     { href: '/admin/courier-companies', label: 'شركات التوصيل', icon: '🚚' },
     { href: '/admin/orders',       label: 'الطلبات',     icon: '🛒' },
+    { href: '/admin/abandoned-carts', label: 'سلات ما كمّلت', icon: '🧺' },
     { href: '/admin/archive',      label: 'الأرشيف',     icon: '🗄️' },
     { href: '/admin/users',        label: 'المستخدمون',  icon: '👥' },
     { href: '/admin/admins',       label: 'المدراء',      icon: '🛡️' },
